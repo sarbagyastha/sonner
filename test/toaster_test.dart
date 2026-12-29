@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -686,6 +688,194 @@ void main() {
     });
   });
 
+  group('tapping', () {
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      testWidgets('runs onTap once and closes, by ${kind.name}', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        var taps = 0;
+        final reasons = <ToastClosedReason>[];
+        toast('Hello', onTap: () => taps++, onClosed: reasons.add);
+        await settle(tester);
+        final corner = surfaceOf(tester, 'Hello').bottomRight;
+        await tester.tapAt(corner - const Offset(24, 8), kind: kind);
+        await tester.pumpAndSettle();
+        expect(taps, 1);
+        expect(reasons, [ToastClosedReason.tap]);
+      });
+    }
+
+    testWidgets('leaves buttons and swipes alone', (tester) async {
+      await pumpApp(tester);
+      var taps = 0;
+      final reasons = <ToastClosedReason>[];
+      void show() => toast(
+        'Hello',
+        onTap: () => taps++,
+        onClosed: reasons.add,
+        action: ToastAction(label: 'Go', onPressed: () {}),
+      );
+      show();
+      await settle(tester);
+      await tester.tap(find.text('Go'));
+      await tester.pumpAndSettle();
+      show();
+      await settle(tester);
+      await tester.drag(find.text('Hello'), const Offset(120, 0));
+      await tester.pumpAndSettle();
+      expect(taps, 0);
+      expect(reasons, [ToastClosedReason.action, ToastClosedReason.swipe]);
+    });
+
+    testWidgets('a covered toast spreads the stack out first', (tester) async {
+      await pumpApp(tester);
+      final taps = <String>[];
+      for (final title in ['old', 'new']) {
+        toast(title, persist: true, onTap: () => taps.add(title));
+      }
+      await settle(tester);
+      final front = surfaceOf(tester, 'new');
+      await tester.tapAt(front.topCenter - const Offset(0, 5));
+      await settle(tester);
+      expect(taps, isEmpty);
+      expect(surfaceOf(tester, 'old').bottom, lessThanOrEqualTo(front.top));
+      await tester.tap(find.text('old'));
+      await settle(tester);
+      expect(taps, ['old']);
+      await tester.tap(find.text('new'));
+      await tester.pumpAndSettle();
+      expect(taps, ['old', 'new']);
+    });
+
+    testWidgets('works from the keyboard', (tester) async {
+      await pumpApp(tester);
+      var taps = 0;
+      toast('Hello', persist: true, onTap: () => taps++);
+      await settle(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyT);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pump();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(controller.active, isEmpty);
+    });
+
+    testWidgets('is one labelled button to screen readers, and waits', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(accessibleNavigation: true),
+      );
+      var taps = 0;
+      toast(
+        'Hello',
+        description: 'There',
+        onTap: () => taps++,
+        action: ToastAction(label: 'Go', onPressed: () {}),
+      );
+      toast('Plain', onTap: () {});
+      controller.dismiss(controller.active.last.id);
+      await settle(tester);
+      final node = find.semantics.byLabel('Hello\nThere');
+      expect(node, findsOne);
+      expect(
+        node.evaluate().single,
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      expect(find.semantics.byLabel('Go'), findsOne);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      tester.semantics.tap(node);
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+
+      toast('Waits', onTap: () {});
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 30));
+      expect(controller.active, hasLength(1));
+      controller.reset();
+      await tester.pumpAndSettle();
+      semantics.dispose();
+    });
+
+    testWidgets('can be added by an update, which keeps the badge', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final id = toast.loading('Saving');
+      await settle(tester);
+      final badge = tester.state(find.byType(ShapeBadge));
+      toast.success('Saved', id: id, persist: true, onTap: () {});
+      await settle(tester);
+      expect(tester.state(find.byType(ShapeBadge)), same(badge));
+      toast.success('Saved', id: id, persist: true, replace: true);
+      await settle(tester);
+      expect(tester.state(find.byType(ShapeBadge)), same(badge));
+      controller.reset();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('loading', () {
+    testWidgets('can be swiped or closed only by opting in', (tester) async {
+      await pumpApp(tester);
+      for (final dismissible in [null, true]) {
+        final reasons = <ToastClosedReason>[];
+        final closes = dismissible ?? false;
+        void show() => toast.loading(
+          'Saving',
+          id: 'x',
+          showCloseIcon: true,
+          dismissible: dismissible,
+          onClosed: reasons.add,
+        );
+        show();
+        await settle(tester);
+        final button = find.byTooltip('Close');
+        expect(button, closes ? findsOneWidget : findsNothing);
+        await tester.drag(find.text('Saving'), const Offset(120, 0));
+        await settle(tester);
+        expect(reasons, closes ? [ToastClosedReason.swipe] : isEmpty);
+        if (closes) {
+          show();
+          await settle(tester);
+          await tester.tap(button);
+          await settle(tester);
+          expect(reasons.last, ToastClosedReason.closeButton);
+        }
+        controller.reset();
+        await tester.pump(const Duration(seconds: 1));
+      }
+    });
+
+    testWidgets('a cancelled wait stays closed and returns its value', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final completer = Completer<int>();
+      var cancels = 0;
+      final result = toast.wait(
+        completer.future,
+        loading: 'Saving',
+        cancel: ToastAction(label: 'Cancel', onPressed: () => cancels++),
+        success: (_) => const ToastMessage('Saved'),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      completer.complete(7);
+      expect(await result, 7);
+      await tester.pumpAndSettle();
+      expect(cancels, 1);
+      expect(find.byType(ToastCard), findsNothing);
+    });
+  });
+
   group('keyboard', () {
     testWidgets('the shortcut focuses toasts and Escape returns', (
       tester,
@@ -946,6 +1136,12 @@ void main() {
     await settle(tester);
     expect(find.bySemanticsLabel('Saved'), findsOneWidget);
     expect(find.bySemanticsLabel('Undo'), findsOneWidget);
+    // Unlike the finders above, these look at what screen readers are given.
+    expect(find.semantics.byLabel('Undo'), findsOne);
+    expect(
+      find.semantics.byPredicate((node) => node.tooltip == 'Close'),
+      findsOne,
+    );
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     controller.reset();

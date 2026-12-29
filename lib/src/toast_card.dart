@@ -24,6 +24,11 @@ abstract interface class ToastCardDelegate {
   /// Closes the toast.
   void close(ToastEntry entry, ToastClosedReason reason);
 
+  /// Responds to a tap on a toast that has an `onTap`.
+  ///
+  /// Taps [byPointer] may spread out a collapsed stack instead.
+  void tap(ToastEntry entry, {required bool byPointer});
+
   /// Follows a swipe.
   void dragStart(ToastEntry entry);
 
@@ -62,7 +67,15 @@ class const ToastCard({
     final style = resolved.style;
     Widget content = data.builder == null
         // Only scrolls if the toast is taller than the screen.
-        ? SingleChildScrollView(primary: false, child: _StandardContent(this))
+        ? SingleChildScrollView(
+            primary: false,
+            child: _Tappable(
+              entry: entry,
+              onTap: data.onTap == null ? null : delegate.tap,
+              color: style.foregroundColor!,
+              child: _StandardContent(this),
+            ),
+          )
         : _CustomContent(
             builder: data.builder!,
             handle: delegate.handleFor(entry),
@@ -96,13 +109,13 @@ class const ToastCard({
         child: content,
       );
     }
-    if (swipeable) {
-      content = _SwipeDetector(
-        entry: entry,
-        delegate: delegate,
-        child: content,
-      );
-    }
+    // Always there, so that a loading toast keeps its state when it finishes.
+    content = _SwipeDetector(
+      entry: entry,
+      delegate: delegate,
+      enabled: swipeable,
+      child: content,
+    );
     return RepaintBoundary(
       child: Semantics(
         container: true,
@@ -246,9 +259,7 @@ class const _StandardContent(final ToastCard card) extends StatelessWidget {
     ].nonNulls.any((action) => action.label.length > 12);
     final inline = buttons.length == 1 && !largeText && !longLabel;
     final showClose =
-        (options.showCloseIcon ?? false) &&
-        resolved.dismissible &&
-        data.type != .loading;
+        (options.showCloseIcon ?? false) && resolved.isClosable(data.type);
 
     final isRtl = Directionality.of(context) == .rtl;
 
@@ -345,6 +356,127 @@ class const _StandardContent(final ToastCard card) extends StatelessWidget {
       turn: 0,
     );
   }
+}
+
+/// Makes the whole toast respond to taps, unless [onTap] is null.
+class const _Tappable({
+  required final ToastEntry entry,
+  required final void Function(ToastEntry entry, {required bool byPointer})?
+  onTap,
+
+  /// Tints the surface while hovered, focused or pressed.
+  required final Color color,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_Tappable> createState() => _TappableState();
+}
+
+class _TappableState extends State<_Tappable> {
+  // An update can add or remove the tap, which must not reset the content.
+  final GlobalKey _content = GlobalKey();
+  var _hovered = false;
+  var _focused = false;
+  var _pressed = false;
+
+  @override
+  void didUpdateWidget(_Tappable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onTap == null) _hovered = _focused = _pressed = false;
+  }
+
+  void _activate() => widget.onTap?.call(widget.entry, byPointer: false);
+
+  @override
+  Widget build(BuildContext context) {
+    final child = KeyedSubtree(key: _content, child: widget.child);
+    final onTap = widget.onTap;
+    if (onTap == null) return child;
+    // The text merges into this node. Buttons keep their own.
+    return Semantics(
+      container: true,
+      button: true,
+      onTap: _activate,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (value) => setState(() => _hovered = value),
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) => _activate(),
+          ),
+        },
+        child: GestureDetector(
+          behavior: .opaque,
+          excludeFromSemantics: true,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTap: () {
+            setState(() => _pressed = false);
+            onTap(widget.entry, byPointer: true);
+          },
+          child: CustomPaint(
+            foregroundPainter: _HighlightPainter(
+              entry: widget.entry,
+              color: widget.color,
+              opacity: _pressed || _focused
+                  ? 0.1
+                  : _hovered
+                  ? 0.06
+                  : 0,
+              ring: _focused,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tints a surface, following its outline as it changes shape.
+class _HighlightPainter({
+  required final ToastEntry entry,
+  required final Color color,
+  required final double opacity,
+
+  /// Whether to outline the surface, to show keyboard focus.
+  required final bool ring,
+}) extends CustomPainter {
+  this : super(repaint: entry.surface);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final spec = entry.surface.value;
+    if (opacity == 0 || spec.rect.isEmpty) return;
+    final outline = surfaceRRect(spec);
+    canvas.drawRRect(
+      outline,
+      Paint()..color = color.withValues(alpha: opacity),
+    );
+    if (!ring) return;
+    canvas.drawRRect(
+      outline.deflate(1),
+      Paint()
+        ..style = .stroke
+        ..strokeWidth = 2
+        ..color = color,
+    );
+  }
+
+  // Taps belong to the content, not the highlight.
+  @override
+  bool? hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_HighlightPainter old) =>
+      old.entry != entry ||
+      old.color != color ||
+      old.opacity != opacity ||
+      old.ring != ring;
 }
 
 /// Clips content to the surface, but only while it could stick out.
@@ -610,6 +742,7 @@ class _SurfacePainter({
 class const _SwipeDetector({
   required final ToastEntry entry,
   required final ToastCardDelegate delegate,
+  required final bool enabled,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -623,34 +756,35 @@ class _SwipeDetectorState extends State<_SwipeDetector> {
   Widget build(BuildContext context) => RawGestureDetector(
     excludeFromSemantics: true,
     gestures: {
-      PanGestureRecognizer:
-          GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
-            () => PanGestureRecognizer(debugOwner: this),
-            (recognizer) => recognizer
-              // Pans need twice the touch slop. Halving it keeps small flicks.
-              ..gestureSettings = const DeviceGestureSettings(
-                touchSlop: kTouchSlop / 2,
-              )
-              ..onStart = (_) {
-                _delta = .zero;
-                widget.delegate.dragStart(widget.entry);
-              }
-              ..onUpdate = (details) {
-                _delta += details.delta;
-                widget.delegate.dragUpdate(widget.entry, _delta);
-              }
-              ..onEnd = (details) {
-                widget.delegate.dragEnd(
-                  widget.entry,
-                  details.velocity.pixelsPerSecond,
-                );
-              }
-              ..onCancel = () {
-                if (widget.entry.dragging) {
-                  widget.delegate.dragEnd(widget.entry, .zero);
+      if (widget.enabled)
+        PanGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+              () => PanGestureRecognizer(debugOwner: this),
+              (recognizer) => recognizer
+                // Pans need twice the touch slop. Halving it keeps small flicks.
+                ..gestureSettings = const DeviceGestureSettings(
+                  touchSlop: kTouchSlop / 2,
+                )
+                ..onStart = (_) {
+                  _delta = .zero;
+                  widget.delegate.dragStart(widget.entry);
                 }
-              },
-          ),
+                ..onUpdate = (details) {
+                  _delta += details.delta;
+                  widget.delegate.dragUpdate(widget.entry, _delta);
+                }
+                ..onEnd = (details) {
+                  widget.delegate.dragEnd(
+                    widget.entry,
+                    details.velocity.pixelsPerSecond,
+                  );
+                }
+                ..onCancel = () {
+                  if (widget.entry.dragging) {
+                    widget.delegate.dragEnd(widget.entry, .zero);
+                  }
+                },
+            ),
     },
     child: widget.child,
   );

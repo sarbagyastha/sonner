@@ -35,7 +35,11 @@ class const Toast([final ToastController? _controller]) {
   /// Shows a neutral toast and returns its id.
   ///
   /// Passing the [id] of a toast that is showing updates it in place, keeping
-  /// whatever isn't given.
+  /// whatever isn't given. Set [replace] to drop what isn't given instead, such
+  /// as the buttons of a loading toast that has finished.
+  ///
+  /// Tapping the toast calls [onTap] and closes it. In a collapsed stack only
+  /// the newest toast can be tapped; tapping the others spreads the stack out.
   ///
   /// [titleWidget] and [descriptionWidget] replace the text, [content] goes
   /// below it and [trailing] after it. Shorthand arguments such as [color],
@@ -43,6 +47,7 @@ class const Toast([final ToastController? _controller]) {
   Object call(
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -51,6 +56,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -65,6 +71,7 @@ class const Toast([final ToastController? _controller]) {
     .normal,
     title,
     id: id,
+    replace: replace,
     description: description,
     titleWidget: titleWidget,
     descriptionWidget: descriptionWidget,
@@ -73,6 +80,7 @@ class const Toast([final ToastController? _controller]) {
     icon: icon,
     action: action,
     cancel: cancel,
+    onTap: onTap,
     color: color,
     style: style,
     duration: duration,
@@ -89,6 +97,7 @@ class const Toast([final ToastController? _controller]) {
   Object success(
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -97,6 +106,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -111,6 +121,7 @@ class const Toast([final ToastController? _controller]) {
     .success,
     title,
     id: id,
+    replace: replace,
     description: description,
     titleWidget: titleWidget,
     descriptionWidget: descriptionWidget,
@@ -119,6 +130,7 @@ class const Toast([final ToastController? _controller]) {
     icon: icon,
     action: action,
     cancel: cancel,
+    onTap: onTap,
     color: color,
     style: style,
     duration: duration,
@@ -135,6 +147,7 @@ class const Toast([final ToastController? _controller]) {
   Object info(
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -143,6 +156,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -157,6 +171,7 @@ class const Toast([final ToastController? _controller]) {
     .info,
     title,
     id: id,
+    replace: replace,
     description: description,
     titleWidget: titleWidget,
     descriptionWidget: descriptionWidget,
@@ -165,6 +180,7 @@ class const Toast([final ToastController? _controller]) {
     icon: icon,
     action: action,
     cancel: cancel,
+    onTap: onTap,
     color: color,
     style: style,
     duration: duration,
@@ -181,6 +197,7 @@ class const Toast([final ToastController? _controller]) {
   Object warning(
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -189,6 +206,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -203,6 +221,7 @@ class const Toast([final ToastController? _controller]) {
     .warning,
     title,
     id: id,
+    replace: replace,
     description: description,
     titleWidget: titleWidget,
     descriptionWidget: descriptionWidget,
@@ -211,6 +230,7 @@ class const Toast([final ToastController? _controller]) {
     icon: icon,
     action: action,
     cancel: cancel,
+    onTap: onTap,
     color: color,
     style: style,
     duration: duration,
@@ -227,6 +247,7 @@ class const Toast([final ToastController? _controller]) {
   Object error(
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -235,6 +256,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -249,6 +271,7 @@ class const Toast([final ToastController? _controller]) {
     .error,
     title,
     id: id,
+    replace: replace,
     description: description,
     titleWidget: titleWidget,
     descriptionWidget: descriptionWidget,
@@ -257,6 +280,7 @@ class const Toast([final ToastController? _controller]) {
     icon: icon,
     action: action,
     cancel: cancel,
+    onTap: onTap,
     color: color,
     style: style,
     duration: duration,
@@ -273,9 +297,13 @@ class const Toast([final ToastController? _controller]) {
   /// dismissed. See [call].
   ///
   /// Give a [progress] from 0 to 1 to show how far along the work is.
+  ///
+  /// It can only be swiped away, or show a close button, if [dismissible] is
+  /// set to true.
   Object loading(
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -284,6 +312,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -299,6 +328,7 @@ class const Toast([final ToastController? _controller]) {
     .loading,
     title,
     id: id,
+    replace: replace,
     description: description,
     titleWidget: titleWidget,
     descriptionWidget: descriptionWidget,
@@ -307,6 +337,7 @@ class const Toast([final ToastController? _controller]) {
     icon: icon,
     action: action,
     cancel: cancel,
+    onTap: onTap,
     color: color,
     style: style,
     duration: duration,
@@ -327,9 +358,12 @@ class const Toast([final ToastController? _controller]) {
   ///
   /// The widget is built under the `Toaster`, so it sees the app's theme but
   /// not providers or navigators below the toaster.
+  ///
+  /// [id] and [replace] update a showing toast, as in [call].
   Object custom(
     ToastWidgetBuilder builder, {
     Object? id,
+    bool replace = false,
     bool surface = false,
     String semanticLabel = '',
     ToastPosition? position,
@@ -347,6 +381,7 @@ class const Toast([final ToastController? _controller]) {
       options: options,
       onClosed: onClosed,
     ),
+    replace: replace,
   );
 
   /// Shows a loading toast until [future] completes, then turns it into a
@@ -365,12 +400,18 @@ class const Toast([final ToastController? _controller]) {
   /// reported as unhandled if you ignore the result, since the toast shows it.
   /// Leaving out [success] or [error] closes the toast in that case. If the
   /// toast is dismissed before [future] completes, it stays dismissed.
+  ///
+  /// [action] and [cancel] are shown while loading only. Closing the toast
+  /// doesn't stop [future], so cancel the work itself in
+  /// [ToastAction.onPressed].
   Future<T> wait<T>(
     Future<T> future, {
     required String loading,
     ToastMessage Function(T value)? success,
     ToastMessage Function(Object error, StackTrace stackTrace)? error,
     String? description,
+    ToastAction? action,
+    ToastAction? cancel,
     Object? id,
     ToastPosition? position,
     String? toasterId,
@@ -384,6 +425,8 @@ class const Toast([final ToastController? _controller]) {
         type: .loading,
         title: loading,
         description: description,
+        action: action,
+        cancel: cancel,
         position: position,
         toasterId: toasterId,
         progress: progress,
@@ -422,6 +465,7 @@ class const Toast([final ToastController? _controller]) {
           description: message.description,
           action: message.action,
           cancel: message.cancel,
+          onTap: message.onTap,
           position: position,
           toasterId: toasterId,
           options: options.merge(message.options),
@@ -454,6 +498,7 @@ class const Toast([final ToastController? _controller]) {
     ToastType type,
     String title, {
     Object? id,
+    bool replace = false,
     String? description,
     Widget? titleWidget,
     Widget? descriptionWidget,
@@ -462,6 +507,7 @@ class const Toast([final ToastController? _controller]) {
     Widget? icon,
     ToastAction? action,
     ToastAction? cancel,
+    VoidCallback? onTap,
     Color? color,
     ToastStyle? style,
     Duration? duration,
@@ -485,6 +531,7 @@ class const Toast([final ToastController? _controller]) {
       trailing: trailing,
       action: action,
       cancel: cancel,
+      onTap: onTap,
       position: position,
       toasterId: toasterId,
       progress: progress,
@@ -501,6 +548,7 @@ class const Toast([final ToastController? _controller]) {
         ),
       ),
     ),
+    replace: replace,
     mayGroup: id == null,
   );
 }

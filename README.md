@@ -117,6 +117,12 @@ toast(
 );
 ```
 
+Make the whole toast tappable with `onTap`. Tapping also closes it:
+
+```dart
+toast('New message', description: 'Ana: Dinner at 7?', onTap: openChat);
+```
+
 Every call returns an id. Use it to update or dismiss the toast:
 
 ```dart
@@ -125,6 +131,17 @@ toast.success('Connected', id: id);
 
 toast.dismiss(id);
 toast.dismissAll();
+```
+
+An update keeps whatever you leave out. Pass `replace: true` to start afresh, for
+example to drop a button that no longer applies:
+
+```dart
+final id = toast.loading(
+  'Connecting…',
+  cancel: ToastAction(label: 'Cancel', onPressed: disconnect),
+);
+toast.success('Connected', id: id, replace: true);
 ```
 
 Add your own kinds with an extension, and they read like built-in ones:
@@ -166,6 +183,18 @@ Future<void> save() async {
 
 If the future fails, awaiting `toast.wait` throws the original error. If you
 don't await it, the toast is the only report and nothing is left unhandled.
+
+Add `cancel` or `action` to show a button while it loads. Closing the toast
+doesn't stop the future, so stop the work yourself in `onPressed`:
+
+```dart
+toast.wait(
+  request.send(),
+  loading: 'Uploading photo…',
+  cancel: ToastAction(label: 'Cancel', onPressed: request.abort),
+  success: (_) => const ToastMessage('Photo uploaded'),
+);
+```
 
 Pass `progress`, a `ValueListenable<double>` from 0 to 1, for a loader that
 fills up.
@@ -282,7 +311,7 @@ before you call `toast`.
 |---|---|---|
 | `duration` | 4 seconds | How long the toast stays |
 | `persist` | `false` | Stays until dismissed |
-| `dismissible` | `true` | Whether the user can close it |
+| `dismissible` | `true` | Whether the user can close it. Set it to `true` to allow swiping and a close button on loading toasts |
 | `showCloseIcon` | `false` | Adds a close button |
 | `richColors` | `false` | Colors the whole surface by kind |
 | `invert` | `false` | Uses the inverse surface, as a snackbar does |
@@ -347,6 +376,9 @@ toast.success(
 toast('Draft deleted', onClosed: (reason) => debugPrint(reason.name));
 ```
 
+The reason is `timeout`, `swipe`, `tap`, `closeButton`, `action`, `cancel` or
+`dismiss`.
+
 **Send a toast to one of several toasters**
 
 ```dart
@@ -378,7 +410,7 @@ through `Toast(controller)`.
 ## Accessibility
 
 - Toasts are announced to screen readers, and errors interrupt
-- With a screen reader on, toasts that have buttons don't time out
+- With a screen reader on, toasts you can tap or that have buttons don't time out
 - `Alt+T` moves focus to the toasts and `Escape` returns it
 - When the system asks for reduced motion, toasts only fade
 - Generated colors are tested for a text contrast of at least 4.5:1

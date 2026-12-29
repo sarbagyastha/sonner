@@ -40,11 +40,23 @@ class RenderPaintEffect(
   var Listenable _listenable,
   var Effect Function(RenderBox box) _effect,
 ) extends RenderProxyBox {
+  var _resting = false;
+
+  void _onChange() {
+    markNeedsPaint();
+    if (!hasSize) return;
+    final resting = _effect(this) == noEffect;
+    if (resting == _resting) return;
+    _resting = resting;
+    // What was out of place may have been left out for assistive technology.
+    markNeedsSemanticsUpdate();
+  }
+
   set listenable(Listenable value) {
     if (identical(value, _listenable)) return;
-    if (attached) _listenable.removeListener(markNeedsPaint);
+    if (attached) _listenable.removeListener(_onChange);
     _listenable = value;
-    if (attached) _listenable.addListener(markNeedsPaint);
+    if (attached) _listenable.addListener(_onChange);
     markNeedsPaint();
   }
 
@@ -57,12 +69,12 @@ class RenderPaintEffect(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _listenable.addListener(markNeedsPaint);
+    _listenable.addListener(_onChange);
   }
 
   @override
   void detach() {
-    _listenable.removeListener(markNeedsPaint);
+    _listenable.removeListener(_onChange);
     super.detach();
   }
 

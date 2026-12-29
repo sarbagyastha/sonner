@@ -64,6 +64,9 @@ enum ToastClosedReason {
   /// The user swiped it away.
   swipe,
 
+  /// The user tapped the toast, which has an `onTap`.
+  tap,
+
   /// The user pressed the close button.
   closeButton,
 
@@ -107,6 +110,9 @@ class const ToastMessage(
 
   /// An optional cancel button.
   final ToastAction? cancel,
+
+  /// Called when the finished toast is tapped, which also closes it.
+  final VoidCallback? onTap,
 
   /// Behaviour and styling for the finished toast.
   final ToastOptions? options,
@@ -437,6 +443,9 @@ class const ToastOptions({
   final bool? persist,
 
   /// Whether the user can swipe, cancel or close the toast. Defaults to true.
+  ///
+  /// Loading toasts can only be swiped or closed if this is set to true, while
+  /// their cancel button shows unless it is false.
   final bool? dismissible,
 
   /// Whether to show a close button. Defaults to false.
@@ -613,6 +622,11 @@ class const ToastData({
   /// The secondary button.
   final ToastAction? cancel,
 
+  /// Called when the toast is tapped, which also closes it.
+  ///
+  /// Ignored if there is a [builder].
+  final VoidCallback? onTap,
+
   /// Behaviour and styling for this toast.
   final ToastOptions options = const ToastOptions(),
 
@@ -661,6 +675,7 @@ extension ToastDataInternals on ToastData {
       descriptionWidget == null &&
       action == null &&
       cancel == null &&
+      onTap == null &&
       onClosed == null;
 
   /// Whether this is a repeat of [other].
@@ -687,6 +702,7 @@ extension ToastDataInternals on ToastData {
         surface: surface,
         action: action,
         cancel: cancel,
+        onTap: onTap,
         options: options,
         position: position,
         toasterId: toasterId,
@@ -711,6 +727,7 @@ extension ToastDataInternals on ToastData {
     surface: surface,
     action: action ?? old.action,
     cancel: cancel ?? old.cancel,
+    onTap: onTap ?? old.onTap,
     options: old.options.merge(options),
     position: position ?? old.position,
     toasterId: toasterId ?? old.toasterId,

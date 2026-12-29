@@ -229,6 +229,12 @@ class const ResolvedToast({
 
   /// Whether the user may dismiss the toast.
   bool get dismissible => options.dismissible ?? true;
+
+  /// Whether the user may swipe or close a toast of the given [type].
+  ///
+  /// Loading toasts have to opt in, so that work isn't hidden by accident.
+  bool isClosable(ToastType type) =>
+      options.dismissible ?? type != ToastType.loading;
 }
 
 /// Resolves toasts against the app's theme, caching generated colours.

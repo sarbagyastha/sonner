@@ -58,6 +58,22 @@ Future<void> _progress() async {
   );
 }
 
+void _cancellable() {
+  final canceled = Completer<String>();
+  toast.wait(
+    Future.any([_upload(), canceled.future]),
+    loading: 'Uploading photo…',
+    cancel: ToastAction(
+      label: 'Cancel',
+      onPressed: () {
+        canceled.complete('');
+        toast('Upload canceled');
+      },
+    ),
+    success: (name) => ToastMessage('Photo uploaded', description: name),
+  );
+}
+
 /// The six kinds of toast.
 final List<Demo> kinds = [
   Demo('Default', Icons.notifications_rounded, () => toast('Event created')),
@@ -105,6 +121,17 @@ final List<Demo> kinds = [
 final List<Demo> recipes = [
   Demo('Wait, then succeed', Icons.cloud_upload_rounded, _wait),
   Demo('Wait, then fail', Icons.cloud_off_rounded, () => _wait(fails: true)),
+  Demo('Cancel an upload', Icons.cancel_rounded, _cancellable),
+  Demo(
+    'Tap to open',
+    Icons.ads_click_rounded,
+    () => toast(
+      'New message',
+      description: 'Ana: Dinner at 7?',
+      icon: const Icon(Icons.chat_bubble_rounded),
+      onTap: () => toast.info('Chat opened'),
+    ),
+  ),
   Demo('With progress', Icons.download_rounded, _progress),
   Demo(
     'Action and cancel',

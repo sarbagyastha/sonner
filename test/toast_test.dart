@@ -124,17 +124,62 @@ void main() {
       toast.error('a');
       toast('a', description: 'b');
       toast('a', onClosed: (_) {});
+      toast('a', onTap: () {});
       toast(
         'a',
         action: ToastAction(label: 'Undo', onPressed: () {}),
       );
       toast('a', id: 'own');
       toast('a', options: const ToastOptions(groupDuplicates: false));
-      expect(toast.active, hasLength(7));
+      expect(toast.active, hasLength(8));
     });
   });
 
+  test('replace drops what an update leaves out', () {
+    final button = ToastAction(label: 'Cancel', onPressed: () {});
+    for (final replace in [false, true]) {
+      final id = toast.loading(
+        'Saving',
+        description: 'Please wait',
+        action: button,
+        cancel: button,
+        onTap: () {},
+        persist: true,
+      );
+      final old = toast.active.last;
+      toast.success('Saved', id: id, replace: replace);
+      final next = toast.active.last;
+      expect(next.serial, old.serial);
+      expect(next.title, 'Saved');
+      expect(next.description, replace ? isNull : 'Please wait');
+      expect(next.action, replace ? isNull : button);
+      expect(next.cancel, replace ? isNull : button);
+      expect(next.onTap, replace ? isNull : isNotNull);
+      expect(next.options.persist, replace ? isNull : isTrue);
+    }
+  });
+
   group('wait', () {
+    test('shows its buttons only while loading', () async {
+      final completer = Completer<int>();
+      final button = ToastAction(label: 'Cancel', onPressed: () {});
+      void open() {}
+      final result = toast.wait(
+        completer.future,
+        loading: 'Loading',
+        action: button,
+        cancel: button,
+        success: (_) => ToastMessage('Done', onTap: open),
+      );
+      expect(toast.active.single.action, button);
+      expect(toast.active.single.cancel, button);
+      completer.complete(1);
+      await result;
+      expect(toast.active.single.action, isNull);
+      expect(toast.active.single.cancel, isNull);
+      expect(toast.active.single.onTap, open);
+    });
+
     test('turns into success and returns the value', () async {
       final completer = Completer<int>();
       final result = toast.wait(

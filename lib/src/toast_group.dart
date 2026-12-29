@@ -368,8 +368,8 @@ class ToastGroupState extends State<ToastGroup>
       !entry.exiting &&
       entry.data.type != .loading &&
       !(entry.resolved.options.persist ?? false) &&
-      // Someone using a screen reader needs time to reach the buttons.
-      !((entry.data.action ?? entry.data.cancel) != null &&
+      // Someone using a screen reader needs time to reach the controls.
+      !((entry.data.action ?? entry.data.cancel ?? entry.data.onTap) != null &&
           MediaQuery.accessibleNavigationOf(context));
 
   bool _isPaused(ToastEntry entry) =>
@@ -476,6 +476,18 @@ class ToastGroupState extends State<ToastGroup>
     _config.controller.dismiss(id, reason: reason);
   }
 
+  @override
+  void tap(ToastEntry entry, {required bool byPointer}) {
+    if (entry.exiting) return;
+    final newest = _entries.lastWhere((entry) => !entry.exiting);
+    if (byPointer && !_expanded && entry != newest) {
+      // Only a sliver of it can be seen, so show what it is first.
+      return _setInteraction(() => _tapped = true);
+    }
+    entry.data.onTap?.call();
+    close(entry, .tap);
+  }
+
   Set<AxisDirection> _directions(ToastEntry entry) {
     final chosen = entry.resolved.options.swipeDirections;
     if (chosen != null) return chosen;
@@ -489,8 +501,7 @@ class ToastGroupState extends State<ToastGroup>
   }
 
   bool _isSwipeable(ToastEntry entry) =>
-      entry.resolved.dismissible &&
-      entry.data.type != .loading &&
+      entry.resolved.isClosable(entry.data.type) &&
       _directions(entry).isNotEmpty;
 
   @override
