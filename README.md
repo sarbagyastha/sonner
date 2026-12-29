@@ -17,7 +17,7 @@ with Material 3 Expressive shapes, springs and bounce. Use it for notifications,
 messages and alerts, wherever a snackbar feels too plain.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/demo.gif" alt="A stack of toasts spreading out on hover, one being swiped away, and a new one springing in" width="480">
+  <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/sonner.gif" alt="Sonner toasts springing open, morphing from loading to success, stacking, and folding into the Sonner logo" width="640">
 </p>
 
 ## 📦 Install
