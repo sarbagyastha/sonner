@@ -9,57 +9,18 @@
   <a href="https://github.com/sarbagyastha/sonner/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-6750A4" alt="BSD 3-Clause license"></a>
 </p>
 
-Beautiful toast notifications for Flutter. Sonner brings the stacking, swiping
-toasts of [Sonner for React](https://github.com/emilkowalski/sonner) to Flutter,
-redesigned with Material 3 Expressive shapes, springs and bounce. Use it for
-notifications, messages and alerts, wherever a snackbar feels too plain.
+**Beautiful toast notifications for Flutter, served warm.** 🍞
+
+Sonner brings the stacking, swiping toasts of
+[Sonner for React](https://github.com/emilkowalski/sonner) to Flutter, redesigned
+with Material 3 Expressive shapes, springs and bounce. Use it for notifications,
+messages and alerts, wherever a snackbar feels too plain.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/demo.gif" alt="A stack of toasts spreading out on hover, one being swiped away, and a new one springing in" width="480">
 </p>
 
-**[Features](#features)** ·
-**[Install](#install)** ·
-**[Quick start](#quick-start)** ·
-**[Kinds](#kinds-of-toast)** ·
-**[Futures](#follow-a-future)** ·
-**[Theming](#theming)** ·
-**[Custom widgets](#custom-widgets)** ·
-**[Configuration](#configuration)** ·
-**[Recipes](#recipes)** ·
-**[Accessibility](#accessibility)** ·
-**[Performance](#performance)** ·
-**[From React](#coming-from-sonner-for-react)** ·
-**[FAQ](#faq)**
-
-## Features
-
-**Expressive motion**
-- Toasts arrive as a small shape and spring open into a full surface
-- Each kind has its own Material shape and a short flourish on arrival
-- Badges light up the surface, with a wave of color as a toast lands
-- Loaders morph into the result when a `Future` completes
-- Swiping tugs on neighbouring toasts until they let go
-
-**Everything you expect from a toast**
-- Six kinds, action and cancel buttons, close button, descriptions
-- Collapsed stack that spreads out on hover or tap
-- Swipe to dismiss, with timers that pause while you hover or drag
-- Six positions, several toasters, updates in place, history
-- Optional duplicate counting, countdown ring and haptics
-
-**Yours to style**
-- Follows your app's colors, fonts and button themes with no setup
-- One `color` derives a whole readable palette
-- A `ThemeExtension`, and overrides per toaster, per kind and per toast
-- Any widget as an icon, as content, or as the whole toast
-
-**Solid underneath**
-- No `BuildContext` needed, and never blocks the app below
-- Screen readers, keyboard, reduced motion, large text and right-to-left
-- Android, iOS, web, macOS, Windows and Linux, with only `material_ui` added
-
-## Install
+## 📦 Install
 
 ```sh
 flutter pub add sonner
@@ -69,9 +30,10 @@ Sonner needs Flutter 3.47 or later, and an app built with
 [`material_ui`](https://pub.dev/packages/material_ui). Apps that use
 `package:flutter/material.dart` are not supported.
 
-## Quick start
+## 🚀 Quick start
 
-Put a `Toaster` in your app's `builder`, then call `toast` from anywhere.
+Two steps: put a `Toaster` in your app's `builder`, then call `toast` from
+anywhere.
 
 ```dart
 import 'package:material_ui/material_ui.dart';
@@ -92,12 +54,84 @@ void main() => runApp(
 );
 ```
 
-## Kinds of toast
+That's it, you're toasting! 🎉 Where to next?
+
+| I want to… | Use this |
+|---|---|
+| Say that something worked, or didn't | [`toast.success`, `toast.error`](#-kinds-of-toast) |
+| Offer an "Undo" | [`action`](#add-buttons) |
+| Follow an upload or a request | [`toast.wait`](#-follow-a-future) |
+| Change or close a toast later | [the returned id](#update-or-dismiss) |
+| Match my brand | [`color`, `ToastStyle`, `ToasterThemeData`](#-theming) |
+| Show my own widget | [`toast.custom`](#-custom-widgets) |
+| Move toasts, or show more of them | [`position`, `maxVisible`](#-configuration) |
+| Solve something specific | [Recipes](#-recipes) or the [FAQ](#-faq) |
+| Check accessibility or speed | [Accessibility](#-accessibility), [Performance](#-performance) |
+| Switch from Sonner for React | [the translation table](#-coming-from-sonner-for-react) |
+
+## ✨ Features
+
+**Expressive motion**
+
+- 🌱 Toasts arrive as a small shape and spring open into a full surface
+- 🎭 Each kind has its own Material shape and a short flourish on arrival
+- 💡 Badges light up the surface, with a wave of color as a toast lands
+- 🦋 Loaders morph into the result when a `Future` completes
+- 🧲 Swiping tugs on neighbouring toasts until they let go
+
+**Everything you expect from a toast**
+
+- 🔘 Six kinds, action and cancel buttons, close button, descriptions
+- 📚 Collapsed stack that spreads out on hover or tap
+- 👋 Swipe to dismiss, with timers that pause while you hover or drag
+- 📍 Six positions, several toasters, updates in place, history
+- 🔢 Optional duplicate counting, countdown ring and haptics
+
+**Yours to style**
+
+- 🎨 Follows your app's colors, fonts and button themes with no setup
+- 🖍️ One `color` derives a whole readable palette
+- 🪄 A `ThemeExtension`, and overrides per toaster, per kind and per toast
+- 🧸 Any widget as an icon, as content, or as the whole toast
+
+**Solid underneath**
+
+- 🪶 No `BuildContext` needed, and never blocks the app below
+- ♿ Screen readers, keyboard, reduced motion, large text and right-to-left
+- 🌍 Android, iOS, web, macOS, Windows and Linux, with only `material_ui` added
+
+## 📱 Try the example app
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/example.png" alt="The example app on three phones: the kinds of toast, styles in a dark theme, and the playground" width="100%">
+</p>
+
+Every feature has a card to tap, with its code one more tap away. The
+**Playground** tab lets you tune a `Toaster` and copy the result.
+
+```sh
+git clone https://github.com/sarbagyastha/sonner.git
+cd sonner/example
+flutter run
+```
+
+## 🍞 Kinds of toast
+
+Six flavors, each with its own shape, color and little entrance.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/kinds_light.png" alt="The six kinds of toast in a light theme" width="49%">
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/kinds_dark.png" alt="The six kinds of toast in a dark theme" width="49%">
 </p>
+
+| Kind | Good for |
+|---|---|
+| 🔔 `toast` | Anything worth a mention |
+| ✅ `toast.success` | It worked |
+| 💡 `toast.info` | Good to know |
+| ⚠️ `toast.warning` | Watch out |
+| ❌ `toast.error` | It didn't work |
+| ⏳ `toast.loading` | Hang on a moment |
 
 ```dart
 toast('Event created');
@@ -108,6 +142,8 @@ toast.error('Message not sent');
 toast.loading('Connecting…');
 ```
 
+### Add buttons
+
 Add buttons with `action` and `cancel`:
 
 ```dart
@@ -117,11 +153,15 @@ toast(
 );
 ```
 
+### Make it tappable
+
 Make the whole toast tappable with `onTap`. Tapping also closes it:
 
 ```dart
 toast('New message', description: 'Ana: Dinner at 7?', onTap: openChat);
 ```
+
+### Update or dismiss
 
 Every call returns an id. Use it to update or dismiss the toast:
 
@@ -144,6 +184,8 @@ final id = toast.loading(
 toast.success('Connected', id: id, replace: true);
 ```
 
+### Invent your own
+
 Add your own kinds with an extension, and they read like built-in ones:
 
 ```dart
@@ -158,13 +200,13 @@ extension AppToasts on Toast {
 }
 ```
 
-## Follow a Future
+## ⏳ Follow a Future
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/wait.gif" alt="A loading toast morphing into a success toast" width="480">
 </p>
 
-`toast.wait` shows a loader, then turns the same toast into the result. It
+The star of the show. 🌟 `toast.wait` shows a loader, then turns the same toast into the result. It
 returns the future's own value.
 
 ```dart
@@ -199,7 +241,9 @@ toast.wait(
 Pass `progress`, a `ValueListenable<double>` from 0 to 1, for a loader that
 fills up.
 
-## Theming
+## 🎨 Theming
+
+Dress your toast. Or don't, it already matches your outfit. 👗
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/styles.png" alt="Toasts with rich colors, inverted colors, a seed color, a gradient, a heart shape and custom content" width="480">
@@ -237,6 +281,8 @@ toast(
 );
 ```
 
+### Who wins?
+
 Each field is resolved on its own. The first of these that sets it wins:
 
 1. The toast's own arguments, then its `options`
@@ -247,9 +293,9 @@ Each field is resolved on its own. The first of these that sets it wins:
 
 Within one level, `style` wins over `color`, and `color` wins over `richColors`.
 
-## Custom widgets
+## 🧩 Custom widgets
 
-Swap a part, add content, or replace the toast entirely:
+Bring your own toppings: swap a part, add content, or replace the toast entirely:
 
 ```dart
 toast('Ana sent a photo', icon: const CircleAvatar(child: Text('A')));
@@ -278,9 +324,14 @@ Your widget is built under the `Toaster`, not under the screen that showed it.
 It can't look up a `Navigator` or providers below the `Toaster`, so read those
 before you call `toast`.
 
-## Configuration
+## 🔧 Configuration
+
+Every knob there is. Open the one you need.
 
 ### Toaster
+
+<details>
+<summary>Where toasts appear, how they stack, and defaults for all of them</summary>
 
 | Option | Default | What it does |
 |---|---|---|
@@ -305,7 +356,12 @@ before you call `toast`.
 | `closeButtonLabel`, `loadingLabel` | localized, `'Loading'` | Labels for screen readers |
 | `id`, `controller` | none | Target one toaster, or isolate its toasts |
 
+</details>
+
 ### ToastOptions
+
+<details>
+<summary>How long a toast stays, and how it behaves</summary>
 
 | Option | Default | What it does |
 |---|---|---|
@@ -324,7 +380,12 @@ before you call `toast`.
 | `swipeDirections` | nearest edges | Directions that dismiss; empty turns swiping off |
 | `style` | inherited | Changes the look |
 
+</details>
+
 ### ToastStyle
+
+<details>
+<summary>Colors, shapes, corners and text</summary>
 
 | Fields | What they change |
 |---|---|
@@ -338,7 +399,12 @@ before you call `toast`.
 | `titleTextStyle`, `descriptionTextStyle` | Text |
 | `actionStyle`, `cancelStyle`, `closeStyle` | Buttons |
 
+</details>
+
 ### ToastMotion
+
+<details>
+<summary>Entrances, bounce and springs</summary>
 
 Start from `.expressive`, `.standard` or `.none`, then adjust with `copyWith`:
 
@@ -359,9 +425,11 @@ final motion = ToastMotion.expressive.copyWith(
 | `morphShapes`, `morphOnPress`, `connectCorners`, `bloom` | `true` | Turn single effects off |
 | `spatialSpring`, `fastSpatialSpring`, `effectsSpring` | Material's | The springs themselves |
 
-## Recipes
+</details>
 
-**Count repeated toasts**
+## 📖 Recipes
+
+**🔢 Count repeated toasts**
 
 ```dart
 toast.success(
@@ -370,7 +438,7 @@ toast.success(
 );
 ```
 
-**Know why a toast closed**
+**🕵️ Know why a toast closed**
 
 ```dart
 toast('Draft deleted', onClosed: (reason) => debugPrint(reason.name));
@@ -379,7 +447,7 @@ toast('Draft deleted', onClosed: (reason) => debugPrint(reason.name));
 The reason is `timeout`, `swipe`, `tap`, `closeButton`, `action`, `cancel` or
 `dismiss`.
 
-**Send a toast to one of several toasters**
+**📬 Send a toast to one of several toasters**
 
 ```dart
 Widget panel(Widget child) => Toaster(id: 'panel', child: child);
@@ -387,7 +455,7 @@ Widget panel(Widget child) => Toaster(id: 'panel', child: child);
 void notifyPanel() => toast('Only in the panel', toasterId: 'panel');
 ```
 
-**Read what is showing**
+**👀 Read what is showing**
 
 ```dart
 final showing = ValueListenableBuilder(
@@ -396,7 +464,7 @@ final showing = ValueListenableBuilder(
 );
 ```
 
-**Test your app**
+**🧪 Test your app**
 
 Clear toasts and their timers when a test ends:
 
@@ -407,7 +475,7 @@ void main() => tearDown(ToastController.instance.reset);
 For full isolation, give a `Toaster` its own `ToastController` and show toasts
 through `Toast(controller)`.
 
-## Accessibility
+## ♿ Accessibility
 
 - Toasts are announced to screen readers, and errors interrupt
 - With a screen reader on, toasts you can tap or that have buttons don't time out
@@ -420,7 +488,7 @@ through `Toast(controller)`.
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/rtl.png" alt="Toasts in a right-to-left Arabic layout" width="480">
 </p>
 
-## Performance
+## ⚡ Performance
 
 Movement only repaints: toasts are not rebuilt or laid out as they spring
 around, your app never rebuilds because of a toast, and nothing runs once
@@ -441,7 +509,12 @@ One of these 2,765 frames went over budget. This is a fast computer, so expect
 higher numbers on phones. To measure your own device, run the
 [benchmark](https://github.com/sarbagyastha/sonner/blob/main/example/integration_test/performance_test.dart).
 
-## Coming from Sonner for React
+## 🧳 Coming from Sonner for React
+
+Welcome! 👋 Most of it will feel familiar.
+
+<details>
+<summary>React to Flutter, side by side</summary>
 
 | React | Flutter |
 |---|---|
@@ -462,7 +535,9 @@ higher numbers on phones. To measure your own device, run the
 | `theme="dark"` | follows your app, or `theme: ThemeData.dark()` |
 | `className`, `unstyled` | `ToastStyle`, `toast.custom` |
 
-## FAQ
+</details>
+
+## 🙋 FAQ
 
 **Why isn't my toast showing?**
 There must be a `Toaster` above your pages, usually in `MaterialApp.builder`.
@@ -481,13 +556,16 @@ No. Sonner supports [`material_ui`](https://pub.dev/packages/material_ui) apps
 only. Import `package:material_ui/material_ui.dart` for your `MaterialApp` and
 theme instead.
 
-## Contributing
+## 🤝 Contributing
 
-Issues and pull requests are welcome on
-[GitHub](https://github.com/sarbagyastha/sonner). The images here are rendered
-from the package by `tool/render_images.sh`.
+Found a burnt edge? 🔥 Issues and pull requests are welcome on
+[GitHub](https://github.com/sarbagyastha/sonner).
 
-## Credits
+The images here are rendered from the package by `tool/render_images.sh`. The
+example app's icons come from `tool/render_icons.dart`, and its screenshot from
+`example/tool/render_screenshots.dart`; run both with `flutter test`.
+
+## 💜 Credits
 
 Inspired by [Sonner](https://github.com/emilkowalski/sonner) by
 [Emil Kowalski](https://emilkowal.ski). This is an independent package and not
