@@ -15,6 +15,20 @@ topics:
   - material-3-expressive
   - animation
 
+screenshots:
+  - description: Toasts stacking, spreading out, being swiped away and springing in.
+    path: doc/images/demo.gif
+  - description: The six kinds of toast.
+    path: doc/images/kinds_light.png
+  - description: The six kinds of toast in a dark theme.
+    path: doc/images/kinds_dark.png
+  - description: A loading toast morphing into a success toast.
+    path: doc/images/wait.gif
+  - description: Rich, inverted, seeded and gradient colors, custom shapes and content.
+    path: doc/images/styles.png
+  - description: Toasts in a right-to-left layout.
+    path: doc/images/rtl.png
+
 environment:
   sdk: ^3.13.0
   flutter: ">=3.47.0"

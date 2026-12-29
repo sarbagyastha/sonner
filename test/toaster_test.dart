@@ -1,8 +1,11 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sonner/sonner.dart';
+import 'package:sonner/src/buttons.dart';
+import 'package:sonner/src/shape_badge.dart';
 import 'package:sonner/src/toast_card.dart';
 
 late ToastController controller;
@@ -849,5 +852,113 @@ void main() {
     controller.reset();
     await tester.pumpAndSettle();
     semantics.dispose();
+  });
+
+  testWidgets('announces toasts where the platform supports it', (
+    tester,
+  ) async {
+    for (final supported in [true, false]) {
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(supportsAnnounce: supported),
+      );
+      toast.error('Failed', description: 'Try again');
+      await settle(tester);
+      final announcements = tester.takeAnnouncements();
+      if (supported) {
+        expect(announcements.single.message, 'Failed. Try again');
+        expect(announcements.single.assertiveness, Assertiveness.assertive);
+      } else {
+        expect(announcements, isEmpty);
+      }
+      controller.reset();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('badges morph through custom shapes and rest on the last', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    toast(
+      'Shapes',
+      persist: true,
+      style: ToastStyle(
+        badgeShapes: [
+          MaterialShapes.circle,
+          MaterialShapes.flower,
+          MaterialShapes.heart,
+        ],
+      ),
+    );
+    final shape = find.byType(MorphingShape);
+    final seen = <ShapeBorder>{};
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (shape.evaluate().isEmpty) continue;
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(of: shape.first, matching: find.byType(CustomPaint)),
+      );
+      seen.add((paint.painter! as dynamic).to as ShapeBorder);
+    }
+    expect(seen, [
+      MaterialShapeBorder(shape: MaterialShapes.circle),
+      MaterialShapeBorder(shape: MaterialShapes.flower),
+      MaterialShapeBorder(shape: MaterialShapes.heart),
+    ]);
+  });
+
+  testWidgets('settings apply to toasts already showing', (tester) async {
+    Toaster build(Widget child, {bool changed = false}) => Toaster(
+      controller: controller,
+      position: changed ? .topStart : .bottomEnd,
+      alwaysExpanded: changed,
+      spacing: changed ? 20 : 6,
+      width: changed ? 300 : 356,
+      toastOptions: ToastOptions(showCloseIcon: changed),
+      child: child,
+    );
+    await pumpApp(tester, toaster: build);
+    toast('One', persist: true);
+    toast('Two', persist: true);
+    await settle(tester);
+    expect(find.byType(ToastCloseButton), findsNothing);
+    expect(surfaceOf(tester, 'Two').width, 356);
+
+    await pumpApp(tester, toaster: (child) => build(child, changed: true));
+    await settle(tester);
+    expect(find.byType(ToastCloseButton), findsNWidgets(2));
+    final (one, two) = (surfaceOf(tester, 'One'), surfaceOf(tester, 'Two'));
+    expect(two.width, 300);
+    expect(two.topLeft, const Offset(24, 24));
+    expect(one.top - two.bottom, moreOrLessEquals(20, epsilon: 0.5));
+  });
+
+  testWidgets('neighbours follow a swipe, then let go at the threshold', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      toaster: (child) =>
+          Toaster(controller: controller, alwaysExpanded: true, child: child),
+    );
+    toast('One', persist: true);
+    toast('Two', persist: true);
+    await settle(tester);
+    final rest = surfaceOf(tester, 'One').left;
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Two')),
+    );
+    for (var i = 0; i < 8; i++) {
+      await finger.moveBy(const Offset(5, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(surfaceOf(tester, 'One').left, greaterThan(rest + 1));
+    await finger.moveBy(const Offset(60, 0));
+    await settle(tester);
+    expect(surfaceOf(tester, 'One').left, moreOrLessEquals(rest, epsilon: 0.5));
+    await finger.up();
+    await settle(tester);
+    expect(find.text('Two'), findsNothing);
   });
 }

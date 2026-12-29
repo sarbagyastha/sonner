@@ -1,3 +1,10 @@
-## 0.0.1
+## 0.1.0
 
-* TODO: Describe initial release.
+First release.
+
+- Default, success, info, warning, error, loading and custom toasts
+- `toast.wait` to follow a `Future`
+- Spring-driven stack with swipe to dismiss, hover to expand and six positions
+- Material 3 Expressive shape morphing and arrival flourishes
+- Theming inherited from the app, with `ToasterThemeData` and `ToastStyle`
+- Optional duplicate counting, countdown ring and haptics
