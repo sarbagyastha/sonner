@@ -441,9 +441,10 @@ can still cover them.
 Set `swipeDirections: {}` for that toast, or allow only `{.down}`.
 
 **Can I use it with `package:flutter/material.dart`?**
-Sonner is built on [`material_ui`](https://pub.dev/packages/material_ui) and
-reads its theme from there. Use `material_ui` for your `MaterialApp` so toasts
-can inherit your colors.
+Yes, but toasts won't pick up your app's colors by themselves. Sonner is built
+on [`material_ui`](https://pub.dev/packages/material_ui), whose theme is separate
+from the one in `flutter/material.dart`. Either use `material_ui` for your
+`MaterialApp`, or pass a `material_ui` `ThemeData` to `Toaster.theme`.
 
 ## Contributing
 
