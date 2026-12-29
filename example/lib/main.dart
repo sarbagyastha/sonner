@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sonner/sonner.dart';
 
-import 'playground.dart';
 import 'settings.dart';
+import 'shell.dart';
+import 'theme.dart';
 
 void main() => runApp(const ExampleApp());
 
@@ -27,10 +28,8 @@ class _ExampleAppState extends State<ExampleApp> {
     builder: (context, _) => MaterialApp(
       title: 'Sonner',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: .fromSeed(seedColor: _settings.seed)),
-      darkTheme: ThemeData(
-        colorScheme: .fromSeed(seedColor: _settings.seed, brightness: .dark),
-      ),
+      theme: expressiveTheme(_settings.seed, .light),
+      darkTheme: expressiveTheme(_settings.seed, .dark),
       themeMode: _settings.themeMode,
       builder: (context, child) => Directionality(
         textDirection: _settings.rtl ? .rtl : .ltr,
@@ -42,10 +41,12 @@ class _ExampleAppState extends State<ExampleApp> {
           groupDuplicates: _settings.groupDuplicates,
           motion: _settings.toastMotion,
           toastOptions: _settings.options,
+          // Keeps toasts clear of the navigation bar on phones.
+          compactMargin: const .fromLTRB(16, 16, 16, navigationBarHeight + 12),
           child: child!,
         ),
       ),
-      home: Playground(settings: _settings),
+      home: Shell(settings: _settings),
     ),
   );
 }

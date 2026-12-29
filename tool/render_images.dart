@@ -57,7 +57,10 @@ Future<void> _save(WidgetTester tester, String path, double ratio) =>
     });
 
 /// Draws the logo: a stack of shapes with a friendly toast in front.
-class const LogoPainter() extends CustomPainter {
+class const LogoPainter({
+  /// Draws in black only, telling the shapes apart by their opacity.
+  final bool monochrome = false,
+}) extends CustomPainter {
   static const _shapes = [
     (_pink, Rect.fromLTWH(26, 22, 270, 270)),
     (_lilac, Rect.fromLTWH(212, 48, 270, 270)),
@@ -80,11 +83,17 @@ class const LogoPainter() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 512);
+    if (monochrome) canvas.saveLayer(null, Paint());
+    Paint fill(Color color, double opacity) => monochrome
+        ? (Paint()
+            ..color = Colors.black.withValues(alpha: opacity)
+            ..blendMode = .src)
+        : (Paint()..color = color);
     for (final (index, path) in _paths.indexed) {
-      canvas.drawPath(path, Paint()..color = _shapes[index].$1);
+      canvas.drawPath(path, fill(_shapes[index].$1, [0.4, 0.65][index]));
     }
-    canvas.drawRRect(_toast, Paint()..color = _violet);
-    final face = Paint()..color = Colors.white;
+    canvas.drawRRect(_toast, fill(_violet, 1));
+    final face = fill(Colors.white, 0);
     canvas
       ..drawCircle(const Offset(186, 322), 19, face)
       ..drawCircle(const Offset(326, 322), 19, face)
@@ -97,10 +106,12 @@ class const LogoPainter() extends CustomPainter {
           ..strokeWidth = 22
           ..strokeCap = .round,
       );
+    if (monochrome) canvas.restore();
   }
 
   @override
-  bool shouldRepaint(LogoPainter oldDelegate) => false;
+  bool shouldRepaint(LogoPainter oldDelegate) =>
+      oldDelegate.monochrome != monochrome;
 
   static String _hex(Color color) =>
       '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';

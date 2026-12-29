@@ -3,12 +3,24 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:sonner/sonner.dart';
 
-/// Something to try in the playground.
-class const Demo(
-  final String label,
-  final IconData icon,
-  final VoidCallback run,
-);
+import 'widgets/toast_widgets.dart';
+
+/// Something to try, and the code behind it.
+class const Demo({
+  required final String label,
+  required final String description,
+  required final IconData icon,
+
+  /// The shape behind [icon].
+  required final RoundedPolygon shape,
+
+  /// A short version of [run] to copy.
+  required final String code,
+  required final ValueChanged<BuildContext> run,
+
+  /// Colors the demo's card. Defaults to the app's own colors.
+  final Color? color,
+});
 
 /// An app's own kind of toast, which reads like a built-in one.
 extension AppToasts on Toast {
@@ -74,35 +86,87 @@ void _cancellable() {
   );
 }
 
+String _because(ToastClosedReason reason) => switch (reason) {
+  .timeout => 'Its time ran out',
+  .swipe => 'You swiped it away',
+  .tap => 'You tapped it',
+  .closeButton => 'You pressed the close button',
+  .action => 'You pressed the action',
+  .cancel => 'You pressed cancel',
+  .dismiss => 'The app dismissed it',
+};
+
 /// The six kinds of toast.
 final List<Demo> kinds = [
-  Demo('Default', Icons.notifications_rounded, () => toast('Event created')),
   Demo(
-    'Success',
-    Icons.check_rounded,
-    () => toast.success(
+    label: 'Default',
+    description: 'Just so you know',
+    icon: Icons.notifications_rounded,
+    shape: MaterialShapes.circle,
+    code: "toast('Event created');",
+    run: (_) => toast('Event created'),
+  ),
+  Demo(
+    label: 'Success',
+    description: 'It worked',
+    icon: Icons.check_rounded,
+    shape: MaterialShapes.cookie9Sided,
+    color: Colors.green,
+    code: '''
+toast.success(
+  'Changes saved',
+  description: 'Everything is synced',
+  action: ToastAction(label: 'Undo', onPressed: undo),
+);''',
+    run: (_) => toast.success(
       'Changes saved',
       description: 'Everything is synced',
       action: const ToastAction(label: 'Undo', onPressed: _undone),
     ),
   ),
   Demo(
-    'Info',
-    Icons.info_outline_rounded,
-    () => toast.info('Version 2.0 is out', description: 'Restart to update'),
+    label: 'Info',
+    description: 'Good to know',
+    icon: Icons.info_outline_rounded,
+    shape: MaterialShapes.clover4Leaf,
+    color: Colors.blue,
+    code: '''
+toast.info(
+  'Version 2.0 is out',
+  description: 'Restart to update',
+);''',
+    run: (_) =>
+        toast.info('Version 2.0 is out', description: 'Restart to update'),
   ),
   Demo(
-    'Warning',
-    Icons.priority_high_rounded,
-    () => toast.warning(
+    label: 'Warning',
+    description: 'Watch out',
+    icon: Icons.priority_high_rounded,
+    shape: MaterialShapes.triangle,
+    color: Colors.orange,
+    code: '''
+toast.warning(
+  'Storage almost full',
+  description: '95% of your space is used',
+);''',
+    run: (_) => toast.warning(
       'Storage almost full',
       description: '95% of your space is used',
     ),
   ),
   Demo(
-    'Error',
-    Icons.close_rounded,
-    () => toast.error(
+    label: 'Error',
+    description: 'Something broke',
+    icon: Icons.close_rounded,
+    shape: MaterialShapes.softBurst,
+    color: Colors.red,
+    code: '''
+toast.error(
+  'Message not sent',
+  description: 'Check your connection',
+  action: ToastAction(label: 'Retry', onPressed: send),
+);''',
+    run: (_) => toast.error(
       'Message not sent',
       description: 'Check your connection',
       action: ToastAction(
@@ -111,32 +175,39 @@ final List<Demo> kinds = [
       ),
     ),
   ),
-  Demo('Loading', Icons.hourglass_top_rounded, () {
-    final id = toast.loading('Connecting…');
-    Timer(const Duration(seconds: 3), () => toast.dismiss(id));
-  }),
+  Demo(
+    label: 'Loading',
+    description: 'Hang tight',
+    icon: Icons.hourglass_top_rounded,
+    shape: MaterialShapes.pentagon,
+    color: Colors.purple,
+    code: '''
+final id = toast.loading('Connecting…');
+
+// Later:
+toast.dismiss(id);''',
+    run: (_) {
+      final id = toast.loading('Connecting…');
+      Timer(const Duration(seconds: 3), () => toast.dismiss(id));
+    },
+  ),
 ];
 
-/// Futures, custom content and styling.
-final List<Demo> recipes = [
-  Demo('Wait, then succeed', Icons.cloud_upload_rounded, _wait),
-  Demo('Wait, then fail', Icons.cloud_off_rounded, () => _wait(fails: true)),
-  Demo('Cancel an upload', Icons.cancel_rounded, _cancellable),
+/// What toasts can do.
+final List<Demo> actions = [
   Demo(
-    'Tap to open',
-    Icons.ads_click_rounded,
-    () => toast(
-      'New message',
-      description: 'Ana: Dinner at 7?',
-      icon: const Icon(Icons.chat_bubble_rounded),
-      onTap: () => toast.info('Chat opened'),
-    ),
-  ),
-  Demo('With progress', Icons.download_rounded, _progress),
-  Demo(
-    'Action and cancel',
-    Icons.touch_app_rounded,
-    () => toast(
+    label: 'Action and cancel',
+    description: 'Ask, then wait for an answer',
+    icon: Icons.touch_app_rounded,
+    shape: MaterialShapes.cookie4Sided,
+    code: '''
+toast(
+  'Delete 3 photos?',
+  persist: true,
+  action: ToastAction(label: 'Delete', onPressed: delete),
+  cancel: ToastAction(label: 'Keep', onPressed: () {}),
+);''',
+    run: (_) => toast(
       'Delete 3 photos?',
       icon: const Icon(Icons.delete_rounded),
       persist: true,
@@ -148,38 +219,271 @@ final List<Demo> recipes = [
     ),
   ),
   Demo(
-    'Repeat to count',
-    Icons.exposure_plus_1_rounded,
-    () => toast.success(
+    label: 'Tap to open',
+    description: 'The whole toast is a button',
+    icon: Icons.ads_click_rounded,
+    shape: MaterialShapes.sunny,
+    code: '''
+toast(
+  'New message',
+  description: 'Ana: Dinner at 7?',
+  onTap: openChat,
+);''',
+    run: (_) => toast(
+      'New message',
+      description: 'Ana: Dinner at 7?',
+      icon: const Icon(Icons.chat_bubble_rounded),
+      onTap: () => toast.info('Chat opened'),
+    ),
+  ),
+  Demo(
+    label: 'Update in place',
+    description: 'One toast, new news',
+    icon: Icons.autorenew_rounded,
+    shape: MaterialShapes.cookie12Sided,
+    code: '''
+final id = toast.loading('Connecting…');
+
+// Later, on the same toast:
+toast.success('Connected', id: id);''',
+    run: (_) {
+      final id = toast.loading('Connecting…');
+      Timer(
+        const Duration(seconds: 2),
+        () => toast.success('Connected', id: id),
+      );
+    },
+  ),
+  Demo(
+    label: 'Count repeats',
+    description: 'Tap a few times',
+    icon: Icons.exposure_plus_1_rounded,
+    shape: MaterialShapes.gem,
+    code: '''
+toast.success(
+  'Added to cart',
+  options: const ToastOptions(groupDuplicates: true),
+);''',
+    run: (_) => toast.success(
       'Added to cart',
       icon: const Icon(Icons.shopping_cart_rounded),
       options: const ToastOptions(groupDuplicates: true),
     ),
   ),
-  Demo('Your own kind', Icons.local_offer_rounded, () {
-    toast.promo('50% off today');
-  }),
   Demo(
-    'Custom shapes',
-    Icons.favorite_rounded,
-    () => toast(
-      'Ana liked your photo',
-      icon: const Icon(Icons.favorite_rounded),
-      style: ToastStyle(
-        badgeShapes: [
-          MaterialShapes.circle,
-          MaterialShapes.flower,
-          MaterialShapes.heart,
+    label: 'Five at once',
+    description: 'Hover or tap the stack to spread it',
+    icon: Icons.layers_rounded,
+    shape: MaterialShapes.puffy,
+    code: '''
+toast('Backup started');
+toast.info('3 files changed');
+toast.warning('One file skipped');
+toast.error('Photo is too large');
+toast.success('Backup finished');''',
+    run: (_) {
+      toast('Backup started');
+      toast.info('3 files changed');
+      toast.warning('One file skipped');
+      toast.error('Photo is too large');
+      toast.success('Backup finished');
+    },
+  ),
+  Demo(
+    label: 'Over a dialog',
+    description: 'Toasts stay on top',
+    icon: Icons.web_asset_rounded,
+    shape: MaterialShapes.arch,
+    code: '''
+// Works because the Toaster is above the navigator:
+MaterialApp(
+  builder: (context, child) => Toaster(child: child!),
+);''',
+    run: (context) => showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.web_asset_rounded),
+        title: const Text('A dialog'),
+        content: const Text('Toasts appear above it, and stay tappable.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () => toast.success('Still on top'),
+            child: const Text('Show a toast'),
+          ),
         ],
-        badgeColor: Colors.red.shade700,
-        badgeForegroundColor: Colors.white,
       ),
     ),
   ),
   Demo(
-    'Gradient',
-    Icons.gradient_rounded,
-    () => toast(
+    label: 'Why it closed',
+    description: 'Swipe it, close it or wait',
+    icon: Icons.question_mark_rounded,
+    shape: MaterialShapes.clover8Leaf,
+    code: '''
+toast(
+  'Close me',
+  showCloseIcon: true,
+  onClosed: (reason) => debugPrint(reason.name),
+);''',
+    run: (_) => toast(
+      'Close me any way you like',
+      showCloseIcon: true,
+      onClosed: (reason) => toast.info('Closed', description: _because(reason)),
+    ),
+  ),
+  Demo(
+    label: 'Dismiss all',
+    description: 'Clear the table',
+    icon: Icons.clear_all_rounded,
+    shape: MaterialShapes.slanted,
+    code: 'toast.dismissAll();',
+    run: (_) => toast.dismissAll(),
+  ),
+];
+
+/// Toasts that follow a [Future].
+final List<Demo> futures = [
+  Demo(
+    label: 'It works out',
+    description: 'A loader that morphs into a success',
+    icon: Icons.cloud_upload_rounded,
+    shape: MaterialShapes.cookie9Sided,
+    color: Colors.green,
+    code: '''
+final name = await toast.wait(
+  upload(),
+  loading: 'Uploading photo…',
+  success: (name) => ToastMessage(
+    'Photo uploaded',
+    description: name,
+  ),
+);''',
+    run: (_) => _wait(),
+  ),
+  Demo(
+    label: 'It fails',
+    description: 'An error, with a way to retry',
+    icon: Icons.cloud_off_rounded,
+    shape: MaterialShapes.softBurst,
+    color: Colors.red,
+    code: '''
+toast.wait(
+  upload(),
+  loading: 'Uploading photo…',
+  success: (name) => ToastMessage('Photo uploaded'),
+  error: (error, stackTrace) => ToastMessage(
+    'Upload failed',
+    action: ToastAction(label: 'Retry', onPressed: retry),
+  ),
+);''',
+    run: (_) => _wait(fails: true),
+  ),
+  Demo(
+    label: 'With progress',
+    description: 'A loader that fills up',
+    icon: Icons.download_rounded,
+    shape: MaterialShapes.clover4Leaf,
+    color: Colors.blue,
+    code: '''
+final progress = ValueNotifier(0.0);
+
+toast.wait(
+  download(onProgress: (value) => progress.value = value),
+  loading: 'Downloading update…',
+  progress: progress,
+  success: (_) => const ToastMessage('Ready to install'),
+);''',
+    run: (_) => _progress(),
+  ),
+  Demo(
+    label: 'Changed your mind',
+    description: 'A cancel button while it loads',
+    icon: Icons.cancel_rounded,
+    shape: MaterialShapes.pentagon,
+    color: Colors.orange,
+    code: '''
+toast.wait(
+  request.send(),
+  loading: 'Uploading photo…',
+  cancel: ToastAction(
+    label: 'Cancel',
+    onPressed: request.abort,
+  ),
+  success: (_) => const ToastMessage('Photo uploaded'),
+);''',
+    run: (_) => _cancellable(),
+  ),
+];
+
+/// Colors, shapes and content.
+final List<Demo> styles = [
+  Demo(
+    label: 'Rich colors',
+    description: 'The whole surface joins in',
+    icon: Icons.palette_rounded,
+    shape: MaterialShapes.cookie9Sided,
+    code: '''
+toast.success(
+  'Changes saved',
+  options: const ToastOptions(richColors: true),
+);''',
+    run: (_) => toast.success(
+      'Changes saved',
+      options: const ToastOptions(richColors: true),
+    ),
+  ),
+  Demo(
+    label: 'Inverted',
+    description: 'Like a classic snackbar',
+    icon: Icons.contrast_rounded,
+    shape: MaterialShapes.semiCircle,
+    code: '''
+toast(
+  'Link copied',
+  options: const ToastOptions(invert: true),
+);''',
+    run: (_) => toast(
+      'Link copied',
+      icon: const Icon(Icons.link_rounded),
+      options: const ToastOptions(invert: true),
+    ),
+  ),
+  Demo(
+    label: 'One color',
+    description: 'Everything derives from it',
+    icon: Icons.water_drop_rounded,
+    shape: MaterialShapes.flower,
+    code: "toast('New message', color: Colors.teal);",
+    run: (_) => toast(
+      'New message',
+      description: 'Surface, text and badge from one color',
+      icon: const Icon(Icons.chat_bubble_rounded),
+      color: Colors.teal,
+    ),
+  ),
+  Demo(
+    label: 'Gradient',
+    description: 'Or any other decoration',
+    icon: Icons.gradient_rounded,
+    shape: MaterialShapes.sunny,
+    code: '''
+toast(
+  'Level up!',
+  style: const ToastStyle(
+    foregroundColor: Colors.white,
+    badgeColor: Colors.amber,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        colors: [Color(0xFF4527A0), Color(0xFFAD1457)],
+      ),
+    ),
+  ),
+);''',
+    run: (_) => toast(
       'Level up!',
       description: 'You reached level 12',
       icon: const Icon(Icons.star_rounded),
@@ -197,111 +501,87 @@ final List<Demo> recipes = [
     ),
   ),
   Demo(
-    'Extra content',
-    Icons.music_note_rounded,
-    () => toast(
+    label: 'Custom shapes',
+    description: 'Circle, flower, heart',
+    icon: Icons.favorite_rounded,
+    shape: MaterialShapes.heart,
+    code: '''
+toast(
+  'Ana liked your photo',
+  icon: const Icon(Icons.favorite_rounded),
+  style: ToastStyle(
+    badgeShapes: [
+      MaterialShapes.circle,
+      MaterialShapes.flower,
+      MaterialShapes.heart,
+    ],
+  ),
+);''',
+    run: (_) => toast(
+      'Ana liked your photo',
+      icon: const Icon(Icons.favorite_rounded),
+      style: ToastStyle(
+        badgeShapes: [
+          MaterialShapes.circle,
+          MaterialShapes.flower,
+          MaterialShapes.heart,
+        ],
+        badgeColor: Colors.red.shade700,
+        badgeForegroundColor: Colors.white,
+      ),
+    ),
+  ),
+  Demo(
+    label: 'Extra content',
+    description: 'A tiny music player',
+    icon: Icons.music_note_rounded,
+    shape: MaterialShapes.cookie6Sided,
+    code: '''
+toast(
+  'Now playing',
+  description: 'Midnight Drive',
+  content: const LinearProgressIndicator(value: 0.4),
+);''',
+    run: (_) => toast(
       'Now playing',
       description: 'Midnight Drive',
       icon: const Icon(Icons.music_note_rounded),
       duration: const Duration(seconds: 8),
-      content: const _Player(),
+      content: const Player(),
     ),
   ),
   Demo(
-    'Any widget',
-    Icons.widgets_rounded,
-    () => toast.custom(
-      (context, handle) => _ReplyCard(handle: handle),
+    label: 'Any widget',
+    description: 'Reply without leaving',
+    icon: Icons.widgets_rounded,
+    shape: MaterialShapes.puffyDiamond,
+    code: '''
+toast.custom(
+  (context, handle) => ReplyCard(handle: handle),
+  options: const ToastOptions(persist: true),
+);''',
+    run: (_) => toast.custom(
+      (context, handle) => ReplyCard(handle: handle),
       options: const ToastOptions(persist: true),
     ),
   ),
-  Demo('Five at once', Icons.layers_rounded, () {
-    toast('Backup started');
-    toast.info('3 files changed');
-    toast.warning('One file skipped');
-    toast.error('Photo is too large');
-    toast.success('Backup finished');
-  }),
-  Demo('Dismiss all', Icons.clear_all_rounded, toast.dismissAll),
-];
-
-class const _Player() extends StatefulWidget {
-  @override
-  State<_Player> createState() => _PlayerState();
-}
-
-class _PlayerState extends State<_Player> {
-  bool _playing = true;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      IconButton.filledTonal(
-        tooltip: _playing ? 'Pause' : 'Play',
-        onPressed: () => setState(() => _playing = !_playing),
-        icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
-      ),
-      const SizedBox(width: 12),
-      const Expanded(child: LinearProgressIndicator(value: 0.4)),
-      const SizedBox(width: 12),
-      const Text('1:24'),
-    ],
+  Demo(
+    label: 'Your own kind',
+    description: 'Add toast.promo() to your app',
+    icon: Icons.local_offer_rounded,
+    shape: MaterialShapes.clamShell,
+    code: '''
+extension AppToasts on Toast {
+  Object promo(String title) => this(
+    title,
+    options: const ToastOptions(
+      color: Colors.pink,
+      icon: Icon(Icons.local_offer),
+    ),
   );
 }
 
-class const _ReplyCard({required final ToastHandle handle})
-    extends StatelessWidget {
-  void _send(String text) {
-    handle.dismiss();
-    toast.success('Reply sent', description: text.isEmpty ? null : text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      color: colors.tertiaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: .circular(28)),
-      child: Padding(
-        padding: const .all(16),
-        child: Column(
-          mainAxisSize: .min,
-          crossAxisAlignment: .stretch,
-          spacing: 12,
-          children: [
-            Row(
-              spacing: 12,
-              children: [
-                CircleAvatar(
-                  backgroundColor: colors.tertiary,
-                  foregroundColor: colors.onTertiary,
-                  child: const Text('A'),
-                ),
-                Expanded(
-                  child: Text(
-                    'Ana: Dinner at 7?',
-                    style: TextStyle(color: colors.onTertiaryContainer),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: handle.dismiss,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            TextField(
-              onSubmitted: _send,
-              decoration: const InputDecoration(
-                hintText: 'Reply',
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+toast.promo('50% off today');''',
+    run: (_) => toast.promo('50% off today'),
+  ),
+];

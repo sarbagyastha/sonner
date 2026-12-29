@@ -9,7 +9,7 @@ enum MotionPreset(final ToastMotion motion) {
   none(.none),
 }
 
-/// Everything that can be changed while the playground runs.
+/// Everything that can be changed while the app runs.
 class Settings extends ChangeNotifier {
   Color seed = const Color(0xFF6750A4);
   ThemeMode themeMode = .system;
@@ -35,6 +35,29 @@ class Settings extends ChangeNotifier {
     change();
     notifyListeners();
   }
+
+  /// Goes back to how everything was at the start.
+  void reset() => update(() {
+    seed = const Color(0xFF6750A4);
+    themeMode = .system;
+    rtl = false;
+    position = null;
+    maxVisible = 3;
+    spacing = 6;
+    radius = 28;
+    seconds = 4;
+    overshoot = 1;
+    motion = .expressive;
+    entrance = null;
+    alwaysExpanded = false;
+    groupDuplicates = false;
+    richColors = false;
+    invert = false;
+    showCloseIcon = false;
+    showCountdown = false;
+    haptics = false;
+    slowMotion = false;
+  });
 
   bool get slowMotion => timeDilation != 1;
   set slowMotion(bool value) => timeDilation = value ? 5 : 1;

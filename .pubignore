@@ -42,4 +42,5 @@ migrate_working_dir/
 /example/windows/
 /example/integration_test/
 /example/test_driver/
+/example/tool/
 **/build/

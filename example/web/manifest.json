@@ -1,12 +1,12 @@
 {
-    "name": "sonner_example",
-    "short_name": "sonner_example",
+    "name": "Sonner",
+    "short_name": "Sonner",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#EFE7FF",
+    "theme_color": "#6750A4",
+    "description": "Toasts that spring, morph and stack.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

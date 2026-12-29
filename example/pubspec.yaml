@@ -1,5 +1,5 @@
 name: sonner_example
-description: A playground for the sonner toast package.
+description: A showcase of the sonner toast package.
 publish_to: none
 version: 0.1.0
 
@@ -25,3 +25,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo.png
