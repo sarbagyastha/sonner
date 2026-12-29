@@ -27,6 +27,9 @@ export 'toast_card.dart' show ToastPartBuilder;
 /// ```
 ///
 /// Toasts never block the app: everything outside them stays interactive.
+///
+/// The app must use `package:material_ui`. Apps built with
+/// `package:flutter/material.dart` are not supported.
 class const Toaster({
   super.key,
 

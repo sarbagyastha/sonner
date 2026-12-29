@@ -64,7 +64,9 @@ notifications, messages and alerts, wherever a snackbar feels too plain.
 flutter pub add sonner
 ```
 
-Sonner needs Flutter 3.47 or later.
+Sonner needs Flutter 3.47 or later, and an app built with
+[`material_ui`](https://pub.dev/packages/material_ui). Apps that use
+`package:flutter/material.dart` are not supported.
 
 ## Quick start
 
@@ -441,10 +443,9 @@ can still cover them.
 Set `swipeDirections: {}` for that toast, or allow only `{.down}`.
 
 **Can I use it with `package:flutter/material.dart`?**
-Yes, but toasts won't pick up your app's colors by themselves. Sonner is built
-on [`material_ui`](https://pub.dev/packages/material_ui), whose theme is separate
-from the one in `flutter/material.dart`. Either use `material_ui` for your
-`MaterialApp`, or pass a `material_ui` `ThemeData` to `Toaster.theme`.
+No. Sonner supports [`material_ui`](https://pub.dev/packages/material_ui) apps
+only. Import `package:material_ui/material_ui.dart` for your `MaterialApp` and
+theme instead.
 
 ## Contributing
 
