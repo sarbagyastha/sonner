@@ -100,7 +100,7 @@ That's it, you're toasting! 🎉 Where to next?
 - ♿ Screen readers, keyboard, reduced motion, large text and right-to-left
 - 🌍 Android, iOS, web, macOS, Windows and Linux, with only `material_ui` added
 
-## 📱 Try the example app
+## 📱 Web demo
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sarbagyastha/sonner/main/doc/images/example.png" alt="The example app on three phones: the kinds of toast, styles in a dark theme, and the playground" width="100%">
@@ -108,6 +108,9 @@ That's it, you're toasting! 🎉 Where to next?
 
 Every feature has a card to tap, with its code one more tap away. The
 **Playground** tab lets you tune a `Toaster` and copy the result.
+
+**[Open the web demo](https://sarbagyastha.github.io/sonner/)** in your browser, or
+run it yourself:
 
 ```sh
 git clone https://github.com/sarbagyastha/sonner.git
