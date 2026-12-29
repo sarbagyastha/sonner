@@ -156,6 +156,57 @@ void main() {
     }
   });
 
+  test('text stays readable where the badge glows', () {
+    for (final theme in [light, dark]) {
+      for (final type in ToastType.values) {
+        for (final options in [
+          const ToastOptions(),
+          const ToastOptions(richColors: true),
+          const ToastOptions(invert: true),
+          const ToastOptions(color: Colors.pink),
+          const ToastOptions(style: ToastStyle(badgeColor: Colors.black)),
+          const ToastOptions(style: ToastStyle(badgeColor: Colors.white)),
+        ]) {
+          final style = resolve(theme, type: type, options: options).style;
+          final lit = Color.alphaBlend(
+            glowColorOf(style).withValues(alpha: style.glow),
+            style.backgroundColor!,
+          );
+          for (final text in [
+            style.foregroundColor!,
+            style.descriptionColor!,
+          ]) {
+            expect(
+              contrast(Color.alphaBlend(text, lit), lit),
+              greaterThanOrEqualTo(4.5),
+              reason: '$type ${theme.brightness}',
+            );
+          }
+        }
+      }
+      expect(resolve(theme).style.glow, greaterThan(0.1));
+    }
+  });
+
+  test('glow can be set, and leaves exact backgrounds alone', () {
+    ToastStyle style(ToastStyle style) =>
+        resolve(light, options: ToastOptions(style: style)).style;
+    expect(style(const ToastStyle(backgroundColor: Colors.black)).glow, 0);
+    expect(
+      style(const ToastStyle(backgroundColor: Colors.black, glow: 0.5)).glow,
+      0.5,
+    );
+    expect(style(const ToastStyle(glow: 0)).glow, 0);
+    expect(
+      ToastStyle.lerp(
+        const ToastStyle(glow: 0.2),
+        const ToastStyle(glow: 0.4),
+        0.5,
+      )!.glow,
+      closeTo(0.3, 1e-9),
+    );
+  });
+
   test('theme data interpolates, including from unset values', () {
     const a = ToasterThemeData();
     const b = ToasterThemeData(width: 400, style: ToastStyle(elevation: 2));

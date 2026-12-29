@@ -207,6 +207,7 @@ class ToastGroupState extends State<ToastGroup>
         if (entry.presence.value < 0.6) return;
         entry.presence.removeListener(land);
         entry.arrived.value = true;
+        if (motion.bloom) entry.bloom.forward(from: 0);
         if (seeds) entry.open.springTo(1, motion.spatial);
       }
 
@@ -232,6 +233,13 @@ class ToastGroupState extends State<ToastGroup>
     entry.countdown.value = 1;
     if (data.count > old.count && _config.motion.enabled) {
       entry.bump.springTo(0, _config.motion.fastSpatial, velocity: 1.6);
+    }
+    if (data.type != old.type &&
+        data.type != .loading &&
+        entry.arrived.value &&
+        _config.motion.enabled &&
+        _config.motion.bloom) {
+      entry.bloom.forward(from: 0);
     }
     if (data.type != old.type ||
         data.title != old.title ||

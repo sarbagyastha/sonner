@@ -817,6 +817,47 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('light blooms on arrival and on a new type', (tester) async {
+      double bloom() =>
+          tester.widget<ToastCard>(find.byType(ToastCard)).entry.bloom.value;
+      await pumpApp(tester);
+      toast.loading('Hello', id: 'x');
+      await tester.pump();
+      while (!tester
+          .widget<ToastCard>(find.byType(ToastCard))
+          .entry
+          .arrived
+          .value) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(bloom(), lessThan(0.2));
+      await settle(tester);
+      expect(bloom(), 1);
+
+      toast.success('Hello', id: 'x', persist: true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(bloom(), lessThan(0.2));
+      await tester.pumpAndSettle();
+      expect(bloom(), 1);
+      controller.reset();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('light does not bloom with reduced motion', (tester) async {
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(disableAnimations: true),
+      );
+      toast.success('Hello', persist: true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final card = tester.widget<ToastCard>(find.byType(ToastCard));
+      expect(card.entry.bloom.value, 1);
+      controller.reset();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('changing type mid-morph does not throw', (tester) async {
       await pumpApp(tester);
       toast('x', id: 'x');

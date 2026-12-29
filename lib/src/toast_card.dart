@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,7 +88,13 @@ class const ToastCard({
       ),
     );
     if (_hasSurface) {
-      content = _Surface(entry: entry, style: style, child: content);
+      content = _Surface(
+        entry: entry,
+        style: style,
+        // Custom content has no badge for the light to come from.
+        glow: data.builder == null ? style.glow! : 0,
+        child: content,
+      );
     }
     if (swipeable) {
       content = _SwipeDetector(
@@ -403,6 +411,7 @@ RRect surfaceRRect(ToastSurfaceSpec spec) => RRect.fromRectAndCorners(
 class const _Surface({
   required final ToastEntry entry,
   required final ToastStyle style,
+  required final double glow,
   required final Widget child,
 }) extends ImplicitlyAnimatedWidget {
   this
@@ -417,12 +426,18 @@ class const _Surface({
 
 class _SurfaceState extends ImplicitlyAnimatedWidgetState<_Surface> {
   ColorTween? _background;
+  ColorTween? _light;
 
   @override
   void forEachTween(TweenVisitor<dynamic> visitor) {
     _background = visitor(
       _background,
       widget.style.backgroundColor,
+      (value) => ColorTween(begin: value as Color),
+    ) as ColorTween?;
+    _light = visitor(
+      _light,
+      glowColorOf(widget.style).withValues(alpha: widget.glow.clamp(0, 1)),
       (value) => ColorTween(begin: value as Color),
     ) as ColorTween?;
   }
@@ -432,6 +447,7 @@ class _SurfaceState extends ImplicitlyAnimatedWidgetState<_Surface> {
     painter: _SurfacePainter(
       entry: widget.entry,
       background: _background!.animate(animation),
+      light: _light!.animate(animation),
       style: widget.style,
       configuration: createLocalImageConfiguration(context),
     ),
@@ -442,10 +458,118 @@ class _SurfaceState extends ImplicitlyAnimatedWidgetState<_Surface> {
 class _SurfacePainter({
   required final ToastEntry entry,
   required final Animation<Color?> background,
+
+  /// The badge's colour, as opaque as the glow is strong.
+  required final Animation<Color?> light,
   required final ToastStyle style,
   required final ImageConfiguration configuration,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([entry.surface, background]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          entry.surface,
+          entry.bloom,
+          background,
+          light,
+        ]),
+      );
+
+  /// A wide shadow for depth and a tight one that grounds the edge.
+  void _paintShadow(Canvas canvas, RRect outline, {required bool seeThrough}) {
+    final elevation = style.elevation!;
+    if (elevation <= 0) return;
+    if (seeThrough) {
+      // Keeps the shadow from showing through the surface.
+      canvas
+        ..save()
+        ..clipPath(
+          Path()
+            ..fillType = .evenOdd
+            ..addRect(outline.outerRect.inflate(elevation * 12))
+            ..addRRect(outline),
+        );
+    }
+    final color = style.shadowColor!;
+    for (final (opacity, drop, blur) in [(0.16, 2.0, 7.0), (0.14, 0.35, 1.0)]) {
+      canvas.drawRRect(
+        outline.shift(Offset(0, elevation * drop)),
+        BoxShadow(
+          color: color.withValues(alpha: color.a * opacity),
+          blurRadius: elevation * blur,
+        ).toPaint(),
+      );
+    }
+    if (seeThrough) canvas.restore();
+  }
+
+  /// Lights the surface from the badge.
+  void _paintLight(Canvas canvas, Size size, RRect outline) {
+    final color = light.value!;
+    if (color.a == 0) return;
+    final rect = outline.outerRect;
+    final padding = style.padding!.resolve(configuration.textDirection);
+    final inset = style.badgeSize! / 2;
+    final badge = Offset(
+      configuration.textDirection == .rtl
+          ? size.width - padding.right - inset
+          : padding.left + inset,
+      // Anything below the first row moves the badge up from the middle.
+      math.min(size.height / 2, 48),
+    );
+    // The badge starts in the middle of the seed.
+    final center = Offset.lerp(
+      size.center(.zero),
+      badge,
+      entry.open.value.clamp(0, 1),
+    )!;
+    void shine(double radius, List<double> opacities, List<double> stops) =>
+        canvas.drawRRect(
+          outline,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [
+                for (final opacity in opacities)
+                  color.withValues(alpha: (color.a * opacity).clamp(0, 1)),
+              ],
+              stops: stops,
+            ).createShader(Rect.fromCircle(center: center, radius: radius)),
+        );
+
+    shine(
+      math.max(120, size.width * 0.62),
+      [1, 0.77, 0.5, 0.27, 0.11, 0.03, 0],
+      [0, 0.15, 0.32, 0.5, 0.68, 0.84, 1],
+    );
+    final bloom = entry.bloom.value;
+    if (bloom >= 1) return;
+    final travelled = Curves.easeOutCubic.transform(bloom);
+    final strength = 1.2 * (1 - bloom);
+    shine(
+      70 + (rect.width * 1.4) * travelled,
+      [0, strength * 0.3, strength, strength * 0.3, 0],
+      [0, 0.35, 0.65, 0.85, 1],
+    );
+  }
+
+  /// A hairline that catches light from above.
+  void _paintEdge(Canvas canvas, RRect outline, Color surface) {
+    final bright = surface.computeLuminance() > 0.4;
+    const white = Color(0xFFFFFFFF);
+    canvas.drawRRect(
+      outline.deflate(0.5),
+      Paint()
+        ..style = .stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: .topCenter,
+          end: .bottomCenter,
+          colors: [
+            white.withValues(alpha: bright ? 0.75 : 0.2),
+            white.withValues(alpha: bright ? 0.15 : 0.04),
+          ],
+        ).createShader(outline.outerRect),
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -453,16 +577,9 @@ class _SurfacePainter({
     if (spec.rect.isEmpty) return;
     final outline = surfaceRRect(spec);
     final color = background.value!;
-    final elevation = style.elevation!;
-    if (elevation > 0) {
-      canvas.drawShadow(
-        Path()..addRRect(outline),
-        style.shadowColor!,
-        elevation,
-        color.a < 1,
-      );
-    }
+    _paintShadow(canvas, outline, seeThrough: color.a < 1);
     canvas.drawRRect(outline, Paint()..color = color);
+    _paintLight(canvas, size, outline);
     if (style.decoration case final decoration?) {
       canvas
         ..save()
@@ -476,8 +593,12 @@ class _SurfacePainter({
       painter.dispose();
       canvas.restore();
     }
-    if (style.side case final side? when side.style != .none) {
-      canvas.drawRRect(outline.deflate(side.width / 2), side.toPaint());
+    switch (style.side) {
+      case null:
+        _paintEdge(canvas, outline, color);
+      case final side when side.style != .none:
+        canvas.drawRRect(outline.deflate(side.width / 2), side.toPaint());
+      default:
     }
   }
 

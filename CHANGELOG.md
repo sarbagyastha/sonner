@@ -6,5 +6,6 @@ First release.
 - `toast.wait` to follow a `Future`
 - Spring-driven stack with swipe to dismiss, hover to expand and six positions
 - Material 3 Expressive shape morphing and arrival flourishes
+- Surfaces lit by their badge, with a wave of color on arrival
 - Theming inherited from the app, with `ToasterThemeData` and `ToastStyle`
 - Optional duplicate counting, countdown ring and haptics

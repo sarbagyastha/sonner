@@ -71,6 +71,9 @@ class const ToastMotion({
   /// Whether badges morph between shapes.
   final bool morphShapes = true,
 
+  /// Whether a wave of the badge's colour crosses the surface on arrival.
+  final bool bloom = true,
+
   /// Whether neighbouring toasts share small inner corners when expanded.
   final bool connectCorners = true,
 
@@ -108,6 +111,7 @@ class const ToastMotion({
       ToastType.warning: ToastArrival.none,
       ToastType.error: ToastArrival.none,
     },
+    bloom: false,
     neighborPull: 0.1,
   );
 
@@ -115,6 +119,7 @@ class const ToastMotion({
   static const ToastMotion none = ToastMotion(
     entrance: ToastEntrance.fade,
     morphShapes: false,
+    bloom: false,
     morphOnPress: false,
     neighborPull: 0,
     enabled: false,
@@ -158,6 +163,7 @@ class const ToastMotion({
     ToastEntrance? entrance,
     Map<ToastType, ToastArrival>? arrivals,
     bool? morphShapes,
+    bool? bloom,
     bool? connectCorners,
     bool? morphOnPress,
     double? neighborPull,
@@ -170,6 +176,7 @@ class const ToastMotion({
     entrance: entrance ?? this.entrance,
     arrivals: arrivals ?? this.arrivals,
     morphShapes: morphShapes ?? this.morphShapes,
+    bloom: bloom ?? this.bloom,
     connectCorners: connectCorners ?? this.connectCorners,
     morphOnPress: morphOnPress ?? this.morphOnPress,
     neighborPull: neighborPull ?? this.neighborPull,
@@ -190,6 +197,7 @@ class const ToastMotion({
           other.entrance == entrance &&
           mapEquals(other.arrivals, arrivals) &&
           other.morphShapes == morphShapes &&
+          other.bloom == bloom &&
           other.connectCorners == connectCorners &&
           other.morphOnPress == morphOnPress &&
           other.neighborPull == neighborPull &&
@@ -206,6 +214,7 @@ class const ToastMotion({
       arrivals.entries.map((e) => Object.hash(e.key, e.value)),
     ),
     morphShapes,
+    bloom,
     connectCorners,
     morphOnPress,
     neighborPull,

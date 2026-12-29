@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
@@ -194,6 +195,23 @@ class const ToasterThemeData({
   }
 }
 
+/// The colour of the light the badge of [style] casts on its surface.
+///
+/// Badges are dark on light surfaces, where their own colour would look like
+/// dirt rather than light, so a brighter tone of the same hue is used there.
+Color glowColorOf(ToastStyle style) {
+  final badge = style.badgeColor!;
+  if (style.backgroundColor!.computeLuminance() < 0.4) return badge;
+  final hsl = HSLColor.fromColor(badge);
+  return hsl
+      .withLightness(math.max(hsl.lightness, 0.6))
+      // Greys have no hue to bring out.
+      .withSaturation(
+        hsl.saturation < 0.08 ? hsl.saturation : math.max(hsl.saturation, 0.7),
+      )
+      .toColor();
+}
+
 /// A toast's look and behaviour with every level applied.
 class const ResolvedToast({
   /// Behaviour, with all levels merged.
@@ -357,10 +375,11 @@ class ToastResolver({
       radius: const Radius.circular(28),
       connectedRadius: const Radius.circular(8),
       elevation: 3,
-      shadowColor: app.shadow,
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
     );
 
+    // An exact background is left as it is, without any glow.
+    var exact = false;
     for (final (level, extra) in levels) {
       if (level?.color case final seed?) {
         final scheme = _scheme(seed, brightness, vivid: true);
@@ -371,6 +390,7 @@ class ToastResolver({
             ? scheme.onPrimaryContainer
             : _bestOn(container);
         colored = true;
+        exact = false;
         style = style.copyWith(
           backgroundColor: container,
           foregroundColor: onContainer,
@@ -382,7 +402,7 @@ class ToastResolver({
       for (final explicit in [extra, level?.style]) {
         if (explicit == null) continue;
         if (explicit.backgroundColor case final background?) {
-          colored = true;
+          colored = exact = true;
           final foreground = explicit.foregroundColor ?? _bestOn(background);
           style = style.copyWith(
             foregroundColor: foreground,
@@ -394,7 +414,33 @@ class ToastResolver({
         style = style.merge(explicit);
       }
     }
+    style = style.copyWith(
+      glow: style.glow ?? (exact ? 0 : _readableGlow(style)),
+      shadowColor:
+          style.shadowColor ??
+          Color.lerp(
+            app.shadow,
+            colored ? style.backgroundColor : style.badgeColor,
+            0.3,
+          ),
+    );
     return ResolvedToast(options: options, style: style, colored: colored);
+  }
+
+  /// The strongest glow, up to a soft tint, that text stays readable on.
+  static double _readableGlow(ToastStyle style) {
+    final background = style.backgroundColor!;
+    final light = glowColorOf(style);
+    final strongest = background.computeLuminance() < 0.4 ? 0.26 : 0.38;
+    for (var glow = strongest; glow > 0.03; glow -= 0.04) {
+      final lit = Color.alphaBlend(light.withValues(alpha: glow), background);
+      final readable = [
+        style.foregroundColor!,
+        style.descriptionColor!,
+      ].every((text) => _contrast(Color.alphaBlend(text, lit), lit) >= 4.5);
+      if (readable) return glow;
+    }
+    return 0;
   }
 
   static double _contrast(Color a, Color b) {

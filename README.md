@@ -37,6 +37,7 @@ notifications, messages and alerts, wherever a snackbar feels too plain.
 **Expressive motion**
 - Toasts arrive as a small shape and spring open into a full surface
 - Each kind has its own Material shape and a short flourish on arrival
+- Badges light up the surface, with a wave of color as a toast lands
 - Loaders morph into the result when a `Future` completes
 - Swiping tugs on neighbouring toasts until they let go
 
@@ -302,6 +303,7 @@ before you call `toast`.
 | `badgeColor`, `badgeForegroundColor`, `badgeSize` | The badge behind the icon |
 | `badgeShapes` | The shapes the badge morphs through, resting on the last |
 | `radius`, `connectedRadius` | Outer corners, and corners between toasts |
+| `glow` | How strongly the badge lights the surface, from 0 to 1 |
 | `side`, `elevation`, `shadowColor`, `padding` | The surface |
 | `decoration` | A gradient or image, clipped to the surface |
 | `titleTextStyle`, `descriptionTextStyle` | Text |
@@ -325,7 +327,7 @@ final motion = ToastMotion.expressive.copyWith(
 | `arrivals` | per kind | `.pop`, `.shake`, `.rock`, `.pulse` or `.none` |
 | `overshoot` | `1` | Bounciness, from 0 to 2 |
 | `neighborPull` | `0.22` | How far neighbours follow a swipe |
-| `morphShapes`, `morphOnPress`, `connectCorners` | `true` | Turn single effects off |
+| `morphShapes`, `morphOnPress`, `connectCorners`, `bloom` | `true` | Turn single effects off |
 | `spatialSpring`, `fastSpatialSpring`, `effectsSpring` | Material's | The springs themselves |
 
 ## Recipes
@@ -397,13 +399,13 @@ Measured in profile mode on an Apple M5 Pro at 120 Hz, where a frame has
 
 | Scenario | Build, average / p99 | Raster, average / p99 |
 |---|---|---|
-| Toasts arriving | 0.30 / 0.95 ms | 0.87 / 1.64 ms |
-| `toast.wait` morph | 0.23 / 0.51 ms | 0.74 / 1.27 ms |
-| Expanding and collapsing | 0.24 / 0.61 ms | 0.90 / 1.89 ms |
-| Swiping | 0.18 / 0.88 ms | 0.81 / 1.18 ms |
-| 30 toasts in a burst | 0.41 / 2.34 ms | 1.13 / 2.63 ms |
+| Toasts arriving | 0.40 / 1.28 ms | 1.45 / 2.74 ms |
+| `toast.wait` morph | 0.29 / 0.64 ms | 1.23 / 1.98 ms |
+| Expanding and collapsing | 0.27 / 0.78 ms | 1.46 / 2.75 ms |
+| Swiping | 0.22 / 0.66 ms | 1.42 / 1.97 ms |
+| 30 toasts in a burst | 0.45 / 2.07 ms | 1.54 / 2.72 ms |
 
-One of these 2,791 frames went over budget. This is a fast computer, so expect
+One of these 2,765 frames went over budget. This is a fast computer, so expect
 higher numbers on phones. To measure your own device, run the
 [benchmark](https://github.com/sarbagyastha/sonner/blob/main/example/integration_test/performance_test.dart).
 

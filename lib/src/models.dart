@@ -172,13 +172,20 @@ class const ToastStyle({
   /// The corner radius between connected toasts in an expanded stack.
   final Radius? connectedRadius,
 
-  /// The outline of the surface.
+  /// How strongly the badge's colour lights the surface around it, from 0 to 1.
+  ///
+  /// By default it is a soft tint, faint enough to keep text readable, and off
+  /// when [backgroundColor] is set.
+  final double? glow,
+
+  /// The outline of the surface. Defaults to a fine lit edge, which
+  /// [BorderSide.none] removes.
   final BorderSide? side,
 
   /// The elevation of the surface.
   final double? elevation,
 
-  /// The colour of the shadow.
+  /// The colour of the shadow. Defaults to the theme's, tinted by the toast.
   final Color? shadowColor,
 
   /// Painted over the background and clipped to the surface, for gradients and
@@ -214,6 +221,7 @@ class const ToastStyle({
     double? badgeSize,
     Radius? radius,
     Radius? connectedRadius,
+    double? glow,
     BorderSide? side,
     double? elevation,
     Color? shadowColor,
@@ -234,6 +242,7 @@ class const ToastStyle({
     badgeSize: badgeSize ?? this.badgeSize,
     radius: radius ?? this.radius,
     connectedRadius: connectedRadius ?? this.connectedRadius,
+    glow: glow ?? this.glow,
     side: side ?? this.side,
     elevation: elevation ?? this.elevation,
     shadowColor: shadowColor ?? this.shadowColor,
@@ -259,6 +268,7 @@ class const ToastStyle({
       badgeSize: other.badgeSize,
       radius: other.radius,
       connectedRadius: other.connectedRadius,
+      glow: other.glow,
       side: other.side,
       elevation: other.elevation,
       shadowColor: other.shadowColor,
@@ -315,6 +325,7 @@ class const ToastStyle({
         t,
         Radius.lerp,
       ),
+      glow: _lerpSet(a?.glow, b?.glow, t, _lerpNum),
       side: _lerpSet(
         a?.side,
         b?.side,
@@ -369,6 +380,7 @@ class const ToastStyle({
     badgeSize,
     radius,
     connectedRadius,
+    glow,
     side,
     elevation,
     shadowColor,
@@ -405,6 +417,7 @@ class const ToastStyle({
       ..add(ColorProperty('badgeForegroundColor', badgeForegroundColor))
       ..add(IterableProperty<RoundedPolygon>('badgeShapes', badgeShapes))
       ..add(DiagnosticsProperty<Radius>('radius', radius))
+      ..add(DoubleProperty('glow', glow))
       ..add(DiagnosticsProperty<BorderSide>('side', side))
       ..add(DoubleProperty('elevation', elevation))
       ..add(DiagnosticsProperty<EdgeInsetsGeometry>('padding', padding));

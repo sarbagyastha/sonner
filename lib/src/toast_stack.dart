@@ -79,6 +79,13 @@ class ToastEntry({
   /// Extra scale from a bounce.
   final AnimationController bump = .unbounded(vsync: vsync, value: 0);
 
+  /// The wave of light that crosses the surface, from 0 to 1 when it is over.
+  final AnimationController bloom = AnimationController(
+    vsync: vsync,
+    value: 1,
+    duration: const Duration(milliseconds: 1100),
+  );
+
   /// Remaining time from 1 to 0. Only runs when a countdown is shown.
   final AnimationController countdown = AnimationController(
     vsync: vsync,
@@ -166,6 +173,7 @@ class ToastEntry({
       pull,
       heightDelta,
       bump,
+      bloom,
       countdown,
     ]) {
       controller.dispose();
