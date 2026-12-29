@@ -52,6 +52,12 @@ class ToastEntry({
   /// 0 when gone, 1 when in place.
   final AnimationController presence = .unbounded(vsync: vsync, value: 0);
 
+  /// How far the toast has pushed older ones back, from 0 to 1.
+  ///
+  /// Separate from [presence], whose quick bounce would make the toasts behind
+  /// snap back and wobble.
+  final AnimationController cover = .unbounded(vsync: vsync, value: 0);
+
   /// 0 as a seed, 1 as a full surface.
   final AnimationController open = .unbounded(vsync: vsync, value: 1);
 
@@ -109,6 +115,9 @@ class ToastEntry({
   /// Whether the toast is on its way out.
   bool exiting = false;
 
+  /// Whether it leaves by slipping behind a newer toast that stays.
+  bool tucked = false;
+
   /// Whether the user swiped it away.
   bool swiped = false;
 
@@ -130,6 +139,7 @@ class ToastEntry({
   /// Everything that affects the stack's geometry.
   late final Listenable motion = Listenable.merge([
     presence,
+    cover,
     open,
     fade,
     dragX,
@@ -148,6 +158,7 @@ class ToastEntry({
     timer?.cancel();
     for (final controller in [
       presence,
+      cover,
       open,
       fade,
       dragX,
@@ -243,7 +254,7 @@ class StackMotion(var StackLayout _layout, final AnimationController expansion)
       frontHeight = lerpDouble(
         frontHeight,
         entry.shownHeight,
-        entry.presence.value.clamp(0.0, 1.0),
+        entry.cover.value.clamp(0.0, 1.0),
       )!;
     }
 
@@ -260,7 +271,7 @@ class StackMotion(var StackLayout _layout, final AnimationController expansion)
             (1 - detached) *
             (maxVisible - slot).clamp(0.0, 1.0),
       );
-      slot += math.max(0, entry.presence.value);
+      slot += math.max(0, entry.cover.value);
     }
 
     var offset = 0.0;
@@ -276,7 +287,11 @@ class StackMotion(var StackLayout _layout, final AnimationController expansion)
       var scale =
           lerpDouble(math.max(0, 1 - scaleStep * slot), 1, expanded)! *
           (1 + entry.bump.value);
-      if (!entry.swiped && motion.enabled) {
+      if (entry.tucked) {
+        // Sliding to the edge would make it poke out from under the others.
+        final tuck = (1 - presence) * peek * (1 - settled);
+        distance = math.max(0, distance - tuck);
+      } else if (!entry.swiped && motion.enabled) {
         switch (motion.entrance) {
           case .seed || .slide:
             distance -= (1 - presence) * (height + _layout.edgeMargin);
@@ -484,7 +499,10 @@ class RenderToastStack({
   void _onMotion() {
     markNeedsPaint();
     final moving = _motion.entries.any(
-      (entry) => entry.presence.isAnimating || entry.fade.isAnimating,
+      (entry) =>
+          entry.presence.isAnimating ||
+          entry.cover.isAnimating ||
+          entry.fade.isAnimating,
     );
     // Assistive technology only needs the places toasts come to rest.
     if (_syncAccessible() || !moving && !_motion.expansion.isAnimating) {

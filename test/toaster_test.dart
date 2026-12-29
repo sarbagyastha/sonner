@@ -385,6 +385,64 @@ void main() {
       expect(find.byType(ToastCard), findsNothing);
     });
 
+    testWidgets('older toasts move back steadily behind a new one', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      toast('Old', persist: true);
+      await settle(tester);
+      final old = tester.widget<ToastCard>(find.byType(ToastCard)).entry;
+      toast('New', persist: true);
+      await tester.pump();
+      var scale = old.placement.scale;
+      var distance = old.placement.distance;
+      var content = old.surface.value.content;
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final next = old.surface.value.content;
+        // Never bounces, and never loses its content in a few frames.
+        expect(old.placement.scale, lessThanOrEqualTo(scale));
+        expect(old.placement.distance, greaterThanOrEqualTo(distance));
+        expect(content - next, inInclusiveRange(0, 0.15));
+        scale = old.placement.scale;
+        distance = old.placement.distance;
+        content = next;
+      }
+      expect(scale, closeTo(0.95, 0.001));
+      expect(content, closeTo(0, 0.001));
+      controller.reset();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('older toasts leave behind the newest', (tester) async {
+      await pumpApp(tester);
+      for (final title in ['Oldest', 'Old', 'New']) {
+        toast(title, id: title, persist: true);
+      }
+      await settle(tester);
+      final cards = tester.widgetList<ToastCard>(find.byType(ToastCard));
+      final [oldest, old, newest] = [for (final card in cards) card.entry];
+      final width = old.surface.value.rect.width;
+      toast.dismiss('Old');
+      await tester.pump();
+      var distance = old.placement.distance;
+      var behind = oldest.placement.distance;
+      while (old.placement.opacity > 0.02) {
+        await tester.pump(const Duration(milliseconds: 16));
+        // Never pokes out on the other side, nor shrinks into a seed.
+        expect(old.placement.distance, inInclusiveRange(0, distance));
+        expect(old.surface.value.rect.width, width);
+        expect(oldest.placement.distance, lessThanOrEqualTo(behind));
+        expect(newest.placement.distance, 0);
+        distance = old.placement.distance;
+        behind = oldest.placement.distance;
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Old'), findsNothing);
+      controller.reset();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('hidden toasts still time out', (tester) async {
       await pumpApp(tester);
       for (var i = 0; i < 10; i++) {

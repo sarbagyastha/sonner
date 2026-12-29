@@ -142,7 +142,15 @@ class ToastGroupState extends State<ToastGroup>
         _update(entry, data);
       }
     }
-    current.values.forEach(_exit);
+    final leaving = current.values.toSet();
+    var covered = false;
+    for (final entry in _entries.reversed.toList()) {
+      if (leaving.contains(entry)) {
+        _exit(entry, covered: covered);
+      } else if (!entry.exiting) {
+        covered = true;
+      }
+    }
     _motion.entries = _built;
     _syncExpansion();
     _syncTimers();
@@ -177,9 +185,11 @@ class ToastGroupState extends State<ToastGroup>
     final motion = _config.motion;
     if (!animate) {
       entry.presence.value = 1;
+      entry.cover.value = 1;
       entry.arrived.value = true;
     } else if (!motion.enabled) {
       entry.presence.value = 1;
+      entry.cover.value = 1;
       entry.arrived.value = true;
       entry.fade
         ..value = 0
@@ -206,6 +216,7 @@ class ToastGroupState extends State<ToastGroup>
           1,
           motion.entrance == .seed ? motion.fastSpatial : motion.spatial,
         );
+      entry.cover.springTo(1, _steady(motion));
     }
     _greet(entry);
   }
@@ -229,9 +240,12 @@ class ToastGroupState extends State<ToastGroup>
     }
   }
 
-  void _exit(ToastEntry entry) {
+  /// Makes [entry] leave. It is [covered] when a newer toast stays.
+  void _exit(ToastEntry entry, {required bool covered}) {
     entry
       ..exiting = true
+      ..tucked =
+          covered && !_expanded && !entry.swiped && _config.motion.enabled
       ..timer?.cancel()
       ..timer = null;
     entry.countdown.stop();
@@ -268,13 +282,14 @@ class ToastGroupState extends State<ToastGroup>
     if (!motion.enabled) return;
     // Leaving shouldn't bounce, or the toast would reappear.
     final spring = motion.spatialSpring;
-    final critical = SpringDescription.withDampingRatio(
-      mass: spring.mass,
-      stiffness: spring.stiffness,
-    );
-    track(entry.presence.springTo(0, critical, velocity: 0, tolerance: 0.004));
+    for (final controller in [entry.presence, entry.cover]) {
+      track(
+        controller.springTo(0, _steady(motion), velocity: 0, tolerance: 0.004),
+      );
+    }
     if (motion.entrance == .seed &&
         !entry.swiped &&
+        !entry.tucked &&
         (entry.data.builder == null || entry.data.surface)) {
       // The surface closes ahead of the slide, so the seed is seen leaving.
       entry.open.springTo(
@@ -288,6 +303,13 @@ class ToastGroupState extends State<ToastGroup>
       );
     }
   }
+
+  /// The spatial spring without any bounce.
+  static SpringDescription _steady(ToastMotion motion) =>
+      SpringDescription.withDampingRatio(
+        mass: motion.spatialSpring.mass,
+        stiffness: motion.spatialSpring.stiffness,
+      );
 
   static SpringDescription _gentle(ToastMotion motion) =>
       SpringDescription.withDampingRatio(
