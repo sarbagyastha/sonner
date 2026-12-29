@@ -16,6 +16,8 @@ topics:
   - animation
 
 screenshots:
+  - description: Toasts springing open, morphing from loading to success, and stacking.
+    path: doc/images/sonner.gif
   - description: Toasts stacking, spreading out, being swiped away and springing in.
     path: doc/images/demo.gif
   - description: The six kinds of toast.
