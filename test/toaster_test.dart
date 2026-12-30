@@ -1203,6 +1203,77 @@ void main() {
     ]);
   });
 
+  testWidgets('custom shadows replace the default one', (tester) async {
+    Finder surface() => find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString() == '_SurfacePainter',
+    );
+    Future<RenderObject> show(ToastStyle style) async {
+      controller.reset();
+      await tester.pumpAndSettle();
+      toast('Shadow', persist: true, style: style);
+      await settle(tester);
+      return tester.renderObject(surface());
+    }
+
+    const surfaceColor = Color(0xFFEEEEEE);
+    const shadowColor = Color(0x80FF0000);
+    const base = ToastStyle(
+      backgroundColor: surfaceColor,
+      shadowColor: Color(0xFF00FF00),
+    );
+    await pumpApp(tester);
+
+    final plain = await show(base);
+    final toastRect = Offset.zero & (plain as RenderBox).size;
+    expect(
+      plain,
+      paints
+        ..rrect(color: const Color(0xFF00FF00).withValues(alpha: 0.16))
+        ..rrect(color: const Color(0xFF00FF00).withValues(alpha: 0.14))
+        ..rrect(color: surfaceColor),
+    );
+
+    final custom = await show(
+      base.copyWith(
+        shadows: const [
+          BoxShadow(
+            color: shadowColor,
+            offset: Offset(0, 8),
+            blurRadius: 24,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+    );
+    expect(
+      custom,
+      paints
+        ..something((method, arguments) {
+          if (method != #drawRRect) return false;
+          final [RRect outline, Paint paint] = arguments;
+          expect(paint.color, isSameColorAs(shadowColor));
+          expect(
+            outline.outerRect,
+            rectMoreOrLessEquals(
+              toastRect.shift(const Offset(0, 8)).inflate(2),
+              epsilon: 0.5,
+            ),
+          );
+          return true;
+        })
+        ..rrect(color: surfaceColor),
+    );
+
+    expect(
+      await show(base.copyWith(shadows: const [])),
+      isNot(
+        paints..rrect(color: const Color(0xFF00FF00).withValues(alpha: 0.16)),
+      ),
+    );
+  });
+
   testWidgets('settings apply to toasts already showing', (tester) async {
     Toaster build(Widget child, {bool changed = false}) => Toaster(
       controller: controller,

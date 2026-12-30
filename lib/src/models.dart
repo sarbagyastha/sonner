@@ -194,6 +194,10 @@ class const ToastStyle({
   /// The colour of the shadow. Defaults to the theme's, tinted by the toast.
   final Color? shadowColor,
 
+  /// Shadows to paint in place of the one from [elevation] and [shadowColor],
+  /// which are then ignored. An empty list removes the shadow.
+  final List<BoxShadow>? shadows,
+
   /// Painted over the background and clipped to the surface, for gradients and
   /// images.
   final Decoration? decoration,
@@ -231,6 +235,7 @@ class const ToastStyle({
     BorderSide? side,
     double? elevation,
     Color? shadowColor,
+    List<BoxShadow>? shadows,
     Decoration? decoration,
     EdgeInsetsGeometry? padding,
     TextStyle? titleTextStyle,
@@ -252,6 +257,7 @@ class const ToastStyle({
     side: side ?? this.side,
     elevation: elevation ?? this.elevation,
     shadowColor: shadowColor ?? this.shadowColor,
+    shadows: shadows ?? this.shadows,
     decoration: decoration ?? this.decoration,
     padding: padding ?? this.padding,
     titleTextStyle: titleTextStyle ?? this.titleTextStyle,
@@ -278,6 +284,7 @@ class const ToastStyle({
       side: other.side,
       elevation: other.elevation,
       shadowColor: other.shadowColor,
+      shadows: other.shadows,
       decoration: other.decoration,
       padding: other.padding,
       titleTextStyle:
@@ -340,6 +347,7 @@ class const ToastStyle({
       ),
       elevation: _lerpSet(a?.elevation, b?.elevation, t, _lerpNum),
       shadowColor: _lerpSet(a?.shadowColor, b?.shadowColor, t, Color.lerp),
+      shadows: _lerpSet(a?.shadows, b?.shadows, t, BoxShadow.lerpList),
       decoration: _lerpSet(a?.decoration, b?.decoration, t, Decoration.lerp),
       padding: _lerpSet(a?.padding, b?.padding, t, EdgeInsetsGeometry.lerp),
       titleTextStyle: _lerpSet(
@@ -404,12 +412,14 @@ class const ToastStyle({
       identical(this, other) ||
       other is ToastStyle &&
           listEquals(other._props, _props) &&
-          listEquals(other.badgeShapes, badgeShapes);
+          listEquals(other.badgeShapes, badgeShapes) &&
+          listEquals(other.shadows, shadows);
 
   @override
   int get hashCode => Object.hash(
     Object.hashAll(_props),
     badgeShapes == null ? null : Object.hashAll(badgeShapes!),
+    shadows == null ? null : Object.hashAll(shadows!),
   );
 
   @override
@@ -426,6 +436,7 @@ class const ToastStyle({
       ..add(DoubleProperty('glow', glow))
       ..add(DiagnosticsProperty<BorderSide>('side', side))
       ..add(DoubleProperty('elevation', elevation))
+      ..add(IterableProperty<BoxShadow>('shadows', shadows))
       ..add(DiagnosticsProperty<EdgeInsetsGeometry>('padding', padding));
   }
 }

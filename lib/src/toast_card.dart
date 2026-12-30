@@ -607,9 +607,23 @@ class _SurfacePainter({
       );
 
   /// A wide shadow for depth and a tight one that grounds the edge.
-  void _paintShadow(Canvas canvas, RRect outline, {required bool seeThrough}) {
+  List<BoxShadow> get _defaultShadows {
     final elevation = style.elevation!;
-    if (elevation <= 0) return;
+    if (elevation <= 0) return const [];
+    final color = style.shadowColor!;
+    return [
+      for (final (opacity, drop, blur) in [(0.16, 2.0, 7.0), (0.14, 0.35, 1.0)])
+        BoxShadow(
+          color: color.withValues(alpha: color.a * opacity),
+          offset: Offset(0, elevation * drop),
+          blurRadius: elevation * blur,
+        ),
+    ];
+  }
+
+  void _paintShadow(Canvas canvas, RRect outline, {required bool seeThrough}) {
+    final shadows = style.shadows ?? _defaultShadows;
+    if (shadows.isEmpty) return;
     if (seeThrough) {
       // Keeps the shadow from showing through the surface.
       canvas
@@ -617,18 +631,23 @@ class _SurfacePainter({
         ..clipPath(
           Path()
             ..fillType = .evenOdd
-            ..addRect(outline.outerRect.inflate(elevation * 12))
+            ..addRect(
+              shadows.fold(
+                outline.outerRect,
+                (area, shadow) => area.expandToInclude(
+                  outline.outerRect
+                      .shift(shadow.offset)
+                      .inflate(shadow.spreadRadius + shadow.blurRadius * 2),
+                ),
+              ),
+            )
             ..addRRect(outline),
         );
     }
-    final color = style.shadowColor!;
-    for (final (opacity, drop, blur) in [(0.16, 2.0, 7.0), (0.14, 0.35, 1.0)]) {
+    for (final shadow in shadows) {
       canvas.drawRRect(
-        outline.shift(Offset(0, elevation * drop)),
-        BoxShadow(
-          color: color.withValues(alpha: color.a * opacity),
-          blurRadius: elevation * blur,
-        ).toPaint(),
+        outline.shift(shadow.offset).inflate(shadow.spreadRadius),
+        shadow.toPaint(),
       );
     }
     if (seeThrough) canvas.restore();
