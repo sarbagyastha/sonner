@@ -1,3 +1,8 @@
+## 0.1.2
+**December 30, 2026**
+
+- Keep the default glow when `ToasterThemeData.style` sets `backgroundColor`
+
 ## 0.1.1
 **December 30, 2026**
 

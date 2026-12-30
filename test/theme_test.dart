@@ -188,6 +188,41 @@ void main() {
     }
   });
 
+  test('a background for every toast keeps a readable glow', () {
+    for (final (theme, background) in [
+      (light, Colors.white),
+      (dark, const Color(0xFF2F383E)),
+    ]) {
+      ToastStyle themed(ToasterThemeData toasterTheme, {ToastStyle? own}) =>
+          resolve(
+            theme.copyWith(extensions: [toasterTheme]),
+            type: .success,
+            options: ToastOptions(style: own),
+          ).style;
+      final surface = ToastStyle(backgroundColor: background);
+
+      final style = themed(ToasterThemeData(style: surface));
+      expect(style.backgroundColor, background);
+      expect(style.glow, greaterThan(0.1));
+      final lit = Color.alphaBlend(
+        glowColorOf(style).withValues(alpha: style.glow),
+        background,
+      );
+      expect(contrast(style.foregroundColor!, lit), greaterThanOrEqualTo(4.5));
+
+      expect(themed(ToasterThemeData(style: surface), own: surface).glow, 0);
+      expect(themed(ToasterThemeData(successStyle: surface)).glow, 0);
+      expect(
+        themed(
+          ToasterThemeData(
+            style: ToastStyle(backgroundColor: background, glow: 0),
+          ),
+        ).glow,
+        0,
+      );
+    }
+  });
+
   test('glow can be set, and leaves exact backgrounds alone', () {
     ToastStyle style(ToastStyle style) =>
         resolve(light, options: ToastOptions(style: style)).style;

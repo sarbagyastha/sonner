@@ -180,8 +180,9 @@ class const ToastStyle({
 
   /// How strongly the badge's colour lights the surface around it, from 0 to 1.
   ///
-  /// By default it is a soft tint, faint enough to keep text readable, and off
-  /// when [backgroundColor] is set.
+  /// By default it is a soft tint, faint enough to keep text readable. It is off
+  /// when [backgroundColor] is set for a type or a single toast, but not when it
+  /// is set for every toast in the theme.
   final double? glow,
 
   /// The outline of the surface. Defaults to a fine lit edge, which

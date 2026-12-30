@@ -3,7 +3,7 @@ description: >-
   Beautiful toast notifications for Flutter with Material 3 Expressive shape
   morphing and spring motion. A stackable, swipeable snackbar alternative
   inspired by Sonner.
-version: 0.1.1
+version: 0.1.2
 homepage: https://github.com/sarbagyastha/sonner
 repository: https://github.com/sarbagyastha/sonner
 issue_tracker: https://github.com/sarbagyastha/sonner/issues

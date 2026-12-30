@@ -396,7 +396,7 @@ Every knob there is. Open the one you need.
 | `badgeColor`, `badgeForegroundColor`, `badgeSize` | The badge behind the icon |
 | `badgeShapes` | The shapes the badge morphs through, resting on the last |
 | `radius`, `connectedRadius` | Outer corners, and corners between toasts |
-| `glow` | How strongly the badge lights the surface, from 0 to 1 |
+| `glow` | How strongly the badge lights the surface, from 0 to 1. Off by default when a type or a single toast sets `backgroundColor` |
 | `side`, `elevation`, `shadowColor`, `padding` | The surface |
 | `shadows` | Your own `BoxShadow`s, in place of `elevation` and `shadowColor` |
 | `decoration` | A gradient or image, clipped to the surface |
