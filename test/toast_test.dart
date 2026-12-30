@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show BoxShadow;
 import 'package:sonner/src/models.dart';
 import 'package:sonner/src/toast.dart';
 import 'package:sonner/src/toast_controller.dart';
@@ -269,6 +270,19 @@ void main() {
       expect(ToastStyle.lerp(a, b, 0.5)!.elevation, 3);
       expect(ToastStyle.lerp(a, b, 0.25)!.badgeSize, isNull);
       expect(ToastStyle.lerp(null, b, 0.75), b);
+    });
+
+    test('shadows merge, interpolate and compare by content', () {
+      ToastStyle shadow(double blur) =>
+          ToastStyle(shadows: [BoxShadow(blurRadius: blur)]);
+      expect(shadow(4), shadow(4));
+      expect(shadow(4).hashCode, shadow(4).hashCode);
+      expect(shadow(4), isNot(shadow(8)));
+      expect(ToastStyle.lerp(shadow(4), shadow(8), 0.5), shadow(6));
+      expect(shadow(4).merge(const ToastStyle(elevation: 1)).shadows, [
+        const BoxShadow(blurRadius: 4),
+      ]);
+      expect(shadow(4).merge(const ToastStyle(shadows: [])).shadows, isEmpty);
     });
   });
 }

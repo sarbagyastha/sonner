@@ -1,3 +1,8 @@
+## 0.1.1
+**December 30, 2026**
+
+- Add `ToastStyle.shadows` to replace the default shadow with your own
+
 ## 0.1.0
 **December 30, 2026**
 

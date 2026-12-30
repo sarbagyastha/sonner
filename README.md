@@ -398,6 +398,7 @@ Every knob there is. Open the one you need.
 | `radius`, `connectedRadius` | Outer corners, and corners between toasts |
 | `glow` | How strongly the badge lights the surface, from 0 to 1 |
 | `side`, `elevation`, `shadowColor`, `padding` | The surface |
+| `shadows` | Your own `BoxShadow`s, in place of `elevation` and `shadowColor` |
 | `decoration` | A gradient or image, clipped to the surface |
 | `titleTextStyle`, `descriptionTextStyle` | Text |
 | `actionStyle`, `cancelStyle`, `closeStyle` | Buttons |
