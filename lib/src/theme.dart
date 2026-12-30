@@ -26,6 +26,9 @@ import 'motion.dart';
 @immutable
 class const ToasterThemeData({
   /// The look of every toast.
+  ///
+  /// A background set here is the app's own toast surface, so it keeps the
+  /// default [ToastStyle.glow].
   final ToastStyle? style,
 
   /// Added to [style] for neutral toasts.
@@ -384,9 +387,10 @@ class ToastResolver({
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
     );
 
-    // An exact background is left as it is, without any glow.
+    // An exact background is left as it is, without any glow. The theme's is
+    // the surface of every toast, and is lit like the default one.
     var exact = false;
-    for (final (level, extra) in levels) {
+    for (final (index, (level, extra)) in levels.indexed) {
       if (level?.color case final seed?) {
         final scheme = _scheme(seed, brightness, vivid: true);
         final container = scheme.primaryContainer;
@@ -408,7 +412,8 @@ class ToastResolver({
       for (final explicit in [extra, level?.style]) {
         if (explicit == null) continue;
         if (explicit.backgroundColor case final background?) {
-          colored = exact = true;
+          colored = true;
+          exact = index > 0;
           final foreground = explicit.foregroundColor ?? _bestOn(background);
           style = style.copyWith(
             foregroundColor: foreground,
