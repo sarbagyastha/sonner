@@ -241,8 +241,8 @@ toast.wait(
 );
 ```
 
-Pass `progress`, a `ValueListenable<double>` from 0 to 1, for a loader that
-fills up.
+Pass `progress`, a `ValueListenable<double>` from 0 to 1, for a wavy ring
+that fills up around the loader.
 
 ## 🎨 Theming
 

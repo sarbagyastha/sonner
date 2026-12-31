@@ -271,6 +271,7 @@ class _ShapeBadgeState extends State<ShapeBadge> with TickerProviderStateMixin {
                   color: badgeColor!,
                   polygons: _loading && shapes.length > 1 ? shapes : null,
                   size: size,
+                  motion: widget.motion,
                 ),
               ),
             if (!_loading)
@@ -333,26 +334,206 @@ class const _Loader({
   required final Color color,
   required final List<RoundedPolygon>? polygons,
   required final double size,
+  required final ToastMotion motion,
 }) extends StatelessWidget {
-  Widget _indicator(double? value) => LoadingIndicator(
-    value: value?.clamp(0, 1),
-    color: color,
-    polygons: polygons,
-    constraints: .tight(Size.square(size * 1.1)),
+  @override
+  Widget build(BuildContext context) {
+    final indicator = OverflowBox(
+      maxWidth: size * 1.1,
+      maxHeight: size * 1.1,
+      child: LoadingIndicator(
+        color: color,
+        polygons: polygons,
+        constraints: .tight(Size.square(size * 1.1)),
+      ),
+    );
+    return switch (progress) {
+      null => indicator,
+      final progress => _WavyProgress(
+        progress: progress,
+        color: color,
+        moves: motion.enabled,
+        child: indicator,
+      ),
+    };
+  }
+}
+
+/// A Material 3 Expressive wavy progress ring around [child].
+class const _WavyProgress({
+  required final ValueListenable<double> progress,
+  required final Color color,
+
+  /// Whether the ring animates, rather than jumping to each value.
+  required final bool moves,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_WavyProgress> createState() => _WavyProgressState();
+}
+
+class _WavyProgressState extends State<_WavyProgress>
+    with TickerProviderStateMixin {
+  late final _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 1),
   );
+  late final _value = AnimationController(vsync: this, value: _target);
+  late final _amplitude = AnimationController(
+    vsync: this,
+    value: _isWavy ? 1 : 0,
+  );
+  late bool _wavy = _isWavy;
+
+  double get _target => widget.progress.value.clamp(0, 1);
+
+  /// The wave is flat near both ends, so it starts and closes cleanly.
+  bool get _isWavy => _value.value > 0.1 && _value.value < 0.95;
 
   @override
-  Widget build(BuildContext context) => OverflowBox(
-    maxWidth: size * 1.1,
-    maxHeight: size * 1.1,
-    child: switch (progress) {
-      null => _indicator(null),
-      final progress => ValueListenableBuilder(
-        valueListenable: progress,
-        builder: (context, value, _) => _indicator(value),
+  void initState() {
+    super.initState();
+    _value.addListener(_onValue);
+    widget.progress.addListener(_onProgress);
+    if (widget.moves) _wave.repeat();
+  }
+
+  @override
+  void didUpdateWidget(_WavyProgress oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.moves != oldWidget.moves) {
+      widget.moves ? _wave.repeat() : _wave.stop();
+    }
+    if (widget.progress != oldWidget.progress) {
+      oldWidget.progress.removeListener(_onProgress);
+      widget.progress.addListener(_onProgress);
+      _onProgress();
+    }
+  }
+
+  void _onProgress() {
+    if (!widget.moves) {
+      _value.value = _target;
+    } else {
+      // Short enough to keep up with frequent updates.
+      _value.animateTo(_target, duration: const Duration(milliseconds: 250));
+    }
+  }
+
+  void _onValue() {
+    if (_wavy == _isWavy) return;
+    _wavy = _isWavy;
+    if (!widget.moves) {
+      _amplitude.value = _wavy ? 1 : 0;
+    } else {
+      _amplitude.animateTo(
+        _wavy ? 1 : 0,
+        duration: Durations.long2,
+        curve: _wavy ? Easing.standard : Easing.emphasizedAccelerate,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.progress.removeListener(_onProgress);
+    _wave.dispose();
+    _value.dispose();
+    _amplitude.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.progress,
+    builder: (context, value, child) => Semantics(
+      container: true,
+      role: .progressBar,
+      minValue: '0',
+      maxValue: '100',
+      value: '${(value.clamp(0, 1) * 100).round()}',
+      child: child,
+    ),
+    child: ExcludeSemantics(
+      child: CustomPaint(
+        painter: _WavyRingPainter(
+          progress: _value,
+          amplitude: _amplitude,
+          wave: _wave,
+          color: widget.color,
+        ),
+        child: widget.child,
       ),
-    },
+    ),
   );
+}
+
+class _WavyRingPainter({
+  required final Animation<double> progress,
+
+  /// The height of the wave, as a fraction of its full height.
+  required final Animation<double> amplitude,
+  required final Animation<double> wave,
+  required final Color color,
+}) extends CustomPainter {
+  this : super(repaint: Listenable.merge([progress, amplitude, wave]));
+
+  // The Material 3 Expressive tokens for circular progress indicators.
+  static const _stroke = 4.0;
+  static const _gap = 4.0;
+  static const _amplitude = 1.6;
+  static const _wavelength = 15.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const turn = 2 * math.pi;
+    const top = -math.pi / 2;
+    final value = progress.value;
+    final rect = (Offset.zero & size).inflate(3.5);
+    final radius = rect.shortestSide / 2;
+    final paint = Paint()
+      ..style = .stroke
+      ..strokeWidth = _stroke
+      ..strokeCap = .round
+      ..strokeJoin = .round;
+
+    // The round caps reach half a stroke into the gap from either side.
+    final gap = math.min(turn * value, (_gap + _stroke) / radius);
+    final track = turn * (1 - value) - 2 * gap;
+    if (track > 0) {
+      canvas.drawArc(
+        rect,
+        top + turn * value + gap,
+        track,
+        false,
+        paint..color = color.withValues(alpha: 0.2),
+      );
+    }
+    if (value == 0) return;
+
+    final height = _amplitude * amplitude.value;
+    // A whole number of waves, so that they meet at the top.
+    final waves = math.max(3, (turn * radius / _wavelength).round());
+    final steps = math.max(1, (value * 180).ceil());
+    final path = Path();
+    for (var i = 0; i <= steps; i++) {
+      final angle = turn * value * i / steps;
+      final distance =
+          radius + height * math.sin(waves * angle - turn * wave.value);
+      final point = rect.center + Offset.fromDirection(top + angle, distance);
+      i == 0
+          ? path.moveTo(point.dx, point.dy)
+          : path.lineTo(point.dx, point.dy);
+    }
+    canvas.drawPath(path, paint..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_WavyRingPainter old) =>
+      old.color != color ||
+      old.progress != progress ||
+      old.amplitude != amplitude ||
+      old.wave != wave;
 }
 
 /// Counts repeats, changing shape each time.
