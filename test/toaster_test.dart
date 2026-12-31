@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
@@ -851,6 +852,52 @@ void main() {
         controller.reset();
         await tester.pump(const Duration(seconds: 1));
       }
+    });
+
+    testWidgets('a wavy ring fills up with the progress', (tester) async {
+      await pumpApp(tester);
+      final progress = ValueNotifier(0.25);
+      addTearDown(progress.dispose);
+      toast.loading('Saving', progress: progress);
+      await settle(tester);
+
+      final ring = find
+          .ancestor(
+            of: find.byType(LoadingIndicator),
+            matching: find.byType(CustomPaint),
+          )
+          .first;
+      final semantics = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.role == SemanticsRole.progressBar,
+      );
+      const gap = 8 / 23.5;
+      PaintPattern filledTo(double value) => paints
+        ..arc(
+          startAngle: -math.pi / 2 + 2 * math.pi * value + gap,
+          sweepAngle: 2 * math.pi * (1 - value) - 2 * gap,
+          strokeWidth: 4,
+        )
+        ..path(style: .stroke, strokeWidth: 4);
+
+      for (final value in [0.25, 0.5]) {
+        final before = progress.value;
+        progress.value = value;
+        await tester.pump();
+        expect(ring, filledTo(before), reason: 'it moves there gradually');
+        await settle(tester);
+        expect(ring, filledTo(value));
+        expect(
+          tester.widget<Semantics>(semantics).properties.value,
+          '${(value * 100).round()}',
+        );
+      }
+
+      progress.value = 2;
+      await settle(tester);
+      expect(ring, isNot(paints..arc()), reason: 'no track is left');
+      expect(tester.widget<Semantics>(semantics).properties.value, '100');
     });
 
     testWidgets('a cancelled wait stays closed and returns its value', (

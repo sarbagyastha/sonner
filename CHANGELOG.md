@@ -1,3 +1,9 @@
+## 0.1.3
+**December 31, 2026**
+
+- Show the `progress` of loading toasts as a Material 3 Expressive wavy ring
+  around the loader, which barely showed it before
+
 ## 0.1.2
 **December 30, 2026**
 
